@@ -125,7 +125,7 @@ scene.add(bench);
 function makeCharacter(color){
  const group=new THREE.Group();
  const body=new THREE.Mesh(
-  new THREE.CapsuleGeometry(.35,.85,4,8),
+  new THREE.CylinderGeometry(.3,.35,1.1,12),
   new THREE.MeshStandardMaterial({color,roughness:.8})
  );
  body.position.y=.85;
