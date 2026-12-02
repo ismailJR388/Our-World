@@ -1,191 +1,296 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Our Little World</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      overflow: hidden;
-      font-family: Arial, sans-serif;
-      background: #a9d8e8;
-    }
-    canvas { display: block; }
-    #loading {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      color: white;
-      background: #182b24;
-      z-index: 5;
-    }
-    #info {
-      position: fixed;
-      top: 18px;
-      left: 0;
-      width: 100%;
-      text-align: center;
-      color: white;
-      font-size: 14px;
-      text-shadow: 0 2px 5px #24382d;
-      pointer-events: none;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Our Little World</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{overflow:hidden;background:#9bc9d5;font-family:Arial}
+canvas{display:block}
+#status{position:fixed;top:15px;left:0;width:100%;text-align:center;color:white;text-shadow:0 2px 5px #234;font-size:14px;pointer-events:none}
+#joystick{position:fixed;bottom:35px;left:30px;width:120px;height:120px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff70;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#ffffffb0}
+#hint{position:fixed;bottom:12px;right:15px;color:white;font-size:11px;text-shadow:0 1px 4px #234}
+</style>
 </head>
 <body>
-  <div id="loading">Entering Our Little World...</div>
-  <div id="info">OUR LITTLE WORLD · A garden for two</div>
+<div id="status">Connecting to Our Little World...</div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="hint">Move with joystick or WASD</div>
 
-  <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9bc9d5);
-    scene.fog = new THREE.Fog(0x9bc9d5, 25, 75);
+const SUPABASE_URL='https://gsspytxxbinhhexsaoio.supabase.co';
+const SUPABASE_KEY='sb_publishable_uxjE6gD5-_70X46kwPo9PA_y6p0M78w';
 
-    const camera = new THREE.PerspectiveCamera(
-      60, window.innerWidth / window.innerHeight, 0.1, 150
-    );
-    camera.position.set(0, 8, 15);
-    camera.lookAt(0, 0, 0);
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const status=document.getElementById('status');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc9d5);
+scene.fog=new THREE.Fog(0x9bc9d5,25,75);
 
-    scene.add(new THREE.HemisphereLight(0xdff4ff, 0x53613a, 2));
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
 
-    const sun = new THREE.DirectionalLight(0xffedcf, 3);
-    sun.position.set(-10, 18, 8);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe5f5ff,0x53613a,2));
+const sun=new THREE.DirectionalLight(0xffedcf,3);
+sun.position.set(-10,18,8);
+sun.castShadow=true;
+scene.add(sun);
 
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshStandardMaterial({ color: 0x547b43, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(100,100),
+ new THREE.MeshStandardMaterial({color:0x547b43,roughness:1})
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
 
-    const path = new THREE.Mesh(
-      new THREE.PlaneGeometry(3, 35),
-      new THREE.MeshStandardMaterial({ color: 0xc6ad83, roughness: 1 })
-    );
-    path.rotation.x = -Math.PI / 2;
-    path.position.set(0, 0.015, 0);
-    scene.add(path);
+const path=new THREE.Mesh(
+ new THREE.PlaneGeometry(3,35),
+ new THREE.MeshStandardMaterial({color:0xc6ad83})
+);
+path.rotation.x=-Math.PI/2;
+path.position.y=.02;
+scene.add(path);
 
-    function makeTree(x, z, scale = 1) {
-      const tree = new THREE.Group();
-      tree.position.set(x, 0, z);
-      tree.scale.setScalar(scale);
+function tree(x,z,s=1){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.18,.3,2.5,8),
+  new THREE.MeshStandardMaterial({color:0x65452c})
+ );
+ trunk.position.y=1.25;
+ trunk.castShadow=true;
+ g.add(trunk);
+ const leaves=new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.5,2),
+  new THREE.MeshStandardMaterial({color:0x376b3c,roughness:.9})
+ );
+ leaves.position.y=3.1;
+ leaves.castShadow=true;
+ g.add(leaves);
+ g.position.set(x,0,z);
+ g.scale.setScalar(s);
+ scene.add(g);
+}
+[[-7,-7,1.1],[7,-8,1.2],[-9,2,1.3],[9,3,1.1],[-6,10,1],[6,11,1.2]].forEach(p=>tree(...p));
 
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.3, 2.5, 8),
-        new THREE.MeshStandardMaterial({ color: 0x65452c })
-      );
-      trunk.position.y = 1.25;
-      trunk.castShadow = true;
-      tree.add(trunk);
+function flower(x,z,color){
+ const g=new THREE.Group();
+ const stem=new THREE.Mesh(
+  new THREE.CylinderGeometry(.025,.035,.45,6),
+  new THREE.MeshStandardMaterial({color:0x376b37})
+ );
+ stem.position.y=.22;
+ g.add(stem);
+ const petal=new THREE.Mesh(
+  new THREE.SphereGeometry(.16,10,10),
+  new THREE.MeshStandardMaterial({color})
+ );
+ petal.position.y=.48;
+ g.add(petal);
+ g.position.set(x,0,z);
+ scene.add(g);
+}
+for(let i=0;i<65;i++){
+ const x=(Math.random()-.5)*22,z=(Math.random()-.5)*22;
+ if(Math.abs(x)>2.2)flower(x,z,[0xffd5df,0xffe8a5,0xffffff][i%3]);
+}
 
-      const leaves = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.5, 2),
-        new THREE.MeshStandardMaterial({ color: 0x376b3c, roughness: 0.9 })
-      );
-      leaves.position.y = 3.1;
-      leaves.castShadow = true;
-      tree.add(leaves);
+const wood=new THREE.MeshStandardMaterial({color:0x80512f});
+const bench=new THREE.Group();
+const seat=new THREE.Mesh(new THREE.BoxGeometry(2.8,.18,.75),wood);
+seat.position.y=.85;bench.add(seat);
+for(const x of [-1.1,1.1]){
+ const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,.8,.15),wood);
+ leg.position.set(x,.4,0);bench.add(leg);
+}
+const back=new THREE.Mesh(new THREE.BoxGeometry(2.8,.9,.15),wood);
+back.position.set(0,1.3,-.3);bench.add(back);
+bench.position.set(4,0,-3);
+bench.rotation.y=-.3;
+scene.add(bench);
 
-      scene.add(tree);
+function makeCharacter(color){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(
+  new THREE.CapsuleGeometry(.35,.85,4,8),
+  new THREE.MeshStandardMaterial({color,roughness:.8})
+ );
+ body.position.y=.85;
+ body.castShadow=true;
+ group.add(body);
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.27,16,16),
+  new THREE.MeshStandardMaterial({color:0xf0c5a5})
+ );
+ head.position.y=1.65;
+ head.castShadow=true;
+ group.add(head);
+ scene.add(group);
+ return group;
+}
+
+const myId=crypto.randomUUID();
+const myCharacter=makeCharacter(0x4d8de0);
+myCharacter.position.set(-1,0,0);
+
+let otherCharacter=null;
+let remoteTarget=null;
+let connected=false;
+let blocked=false;
+
+const channel=supabase.channel('our-little-world-global',{
+ config:{presence:{key:myId},broadcast:{self:false}}
+});
+
+channel.on('broadcast',{event:'move'},({payload})=>{
+ if(payload.id===myId)return;
+ if(!otherCharacter){
+  otherCharacter=makeCharacter(0xe77ba6);
+ }
+ remoteTarget=payload;
+});
+
+channel.on('presence',{event:'sync'},()=>{
+ const state=channel.presenceState();
+ const players=Object.keys(state);
+ if(players.length>2){
+  blocked=true;
+  status.textContent='Garden is full. Only 2 players allowed.';
+  channel.untrack();
+  return;
+ }
+ const others=players.filter(id=>id!==myId);
+ if(others.length===0){
+  status.textContent='Garden ready · Waiting for Jean...';
+ }else{
+  status.textContent='You are together in the Garden!';
+ }
+});
+
+channel.subscribe(async state=>{
+ if(state==='SUBSCRIBED'){
+  const current=channel.presenceState();
+  if(Object.keys(current).length>=2){
+   blocked=true;
+   status.textContent='Garden is full. Please try again later.';
+   return;
+  }
+  await channel.track({online_at:new Date().toISOString()});
+  connected=true;
+  status.textContent='Connected · Waiting for the second player...';
+ }
+ if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){
+  status.textContent='Connection error. Please refresh.';
+ }
+});
+
+let joyX=0,joyY=0;
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+const joystick=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+let touching=false;
+
+function moveJoy(e){
+ const r=joystick.getBoundingClientRect();
+ const dx=e.clientX-(r.left+r.width/2);
+ const dy=e.clientY-(r.top+r.height/2);
+ const len=Math.min(42,Math.hypot(dx,dy));
+ const a=Math.atan2(dy,dx);
+ const x=Math.cos(a)*len,y=Math.sin(a)*len;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+ joyX=x/42;
+ joyY=y/42;
+}
+joystick.addEventListener('pointerdown',e=>{
+ touching=true;joystick.setPointerCapture(e.pointerId);moveJoy(e);
+});
+joystick.addEventListener('pointermove',e=>{
+ if(touching)moveJoy(e);
+});
+function stopJoy(){
+ touching=false;joyX=0;joyY=0;
+ stick.style.transform='translate(0,0)';
+}
+joystick.addEventListener('pointerup',stopJoy);
+joystick.addEventListener('pointercancel',stopJoy);
+
+const clock=new THREE.Clock();
+let sendTimer=0;
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+
+ if(!blocked){
+  let x=joyX,z=joyY;
+  if(keys.w||keys.arrowup)z-=1;
+  if(keys.s||keys.arrowdown)z+=1;
+  if(keys.a||keys.arrowleft)x-=1;
+  if(keys.d||keys.arrowright)x+=1;
+
+  const len=Math.hypot(x,z);
+  if(len>1){x/=len;z/=len;}
+
+  myCharacter.position.x+=x*4*dt;
+  myCharacter.position.z+=z*4*dt;
+  myCharacter.position.x=THREE.MathUtils.clamp(myCharacter.position.x,-20,20);
+  myCharacter.position.z=THREE.MathUtils.clamp(myCharacter.position.z,-20,20);
+
+  if(len>.05)myCharacter.rotation.y=Math.atan2(x,z);
+
+  camera.position.set(
+   myCharacter.position.x,
+   myCharacter.position.y+6,
+   myCharacter.position.z+9
+  );
+  camera.lookAt(myCharacter.position.x,1,myCharacter.position.z);
+
+  if(otherCharacter&&remoteTarget){
+   otherCharacter.position.x=THREE.MathUtils.lerp(otherCharacter.position.x,remoteTarget.x,.2);
+   otherCharacter.position.z=THREE.MathUtils.lerp(otherCharacter.position.z,remoteTarget.z,.2);
+   otherCharacter.rotation.y=remoteTarget.rotation;
+  }
+
+  sendTimer+=dt;
+  if(connected&&sendTimer>.07){
+   sendTimer=0;
+   channel.send({
+    type:'broadcast',
+    event:'move',
+    payload:{
+     id:myId,
+     x:myCharacter.position.x,
+     z:myCharacter.position.z,
+     rotation:myCharacter.rotation.y
     }
+   });
+  }
+ }
+ renderer.render(scene,camera);
+}
+animate();
 
-    [
-      [-7,-7,1.1], [7,-8,1.2], [-9,2,1.3],
-      [9,3,1.1], [-6,10,1], [6,11,1.2]
-    ].forEach(p => makeTree(...p));
-
-    function makeFlower(x, z, color) {
-      const group = new THREE.Group();
-      group.position.set(x, 0, z);
-
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.025, 0.035, 0.45, 6),
-        new THREE.MeshStandardMaterial({ color: 0x376b37 })
-      );
-      stem.position.y = 0.22;
-      group.add(stem);
-
-      const petals = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 10, 10),
-        new THREE.MeshStandardMaterial({ color })
-      );
-      petals.position.y = 0.48;
-      group.add(petals);
-      scene.add(group);
-    }
-
-    for (let i = 0; i < 65; i++) {
-      const x = (Math.random() - 0.5) * 22;
-      const z = (Math.random() - 0.5) * 22;
-      if (Math.abs(x) > 2.2) {
-        makeFlower(x, z, [0xffd5df, 0xffe8a5, 0xffffff][i % 3]);
-      }
-    }
-
-    const bench = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: 0x80512f });
-    const seat = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.18, 0.75), wood
-    );
-    seat.position.y = 0.85;
-    bench.add(seat);
-
-    for (const x of [-1.1, 1.1]) {
-      const leg = new THREE.Mesh(
-        new THREE.BoxGeometry(0.15, 0.8, 0.15), wood
-      );
-      leg.position.set(x, 0.4, 0);
-      bench.add(leg);
-    }
-
-    const back = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.9, 0.15), wood
-    );
-    back.position.set(0, 1.3, -0.3);
-    bench.add(back);
-    bench.position.set(4, 0, -3);
-    bench.rotation.y = -0.3;
-    scene.add(bench);
-
-    const clock = new THREE.Clock();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      camera.position.x = Math.sin(t * 0.08) * 0.3;
-      camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-    }
-
-    animate();
-    document.getElementById('loading').style.display = 'none';
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
