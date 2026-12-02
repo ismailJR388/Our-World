@@ -1,296 +1,59 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Our Little World</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{overflow:hidden;background:#9bc9d5;font-family:Arial}
-canvas{display:block}
-#status{position:fixed;top:15px;left:0;width:100%;text-align:center;color:white;text-shadow:0 2px 5px #234;font-size:14px;pointer-events:none}
-#joystick{position:fixed;bottom:35px;left:30px;width:120px;height:120px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff70;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#ffffffb0}
-#hint{position:fixed;bottom:12px;right:15px;color:white;font-size:11px;text-shadow:0 1px 4px #234}
-</style>
-</head>
-<body>
-<div id="status">Connecting to Our Little World...</div>
-<div id="joystick"><div id="stick"></div></div>
-<div id="hint">Move with joystick or WASD</div>
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Our Little World</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d9df;font-family:system-ui}canvas{display:block}#status{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:22px;background:#17372dbb;color:white;font-size:13px;white-space:nowrap;z-index:2}#joy{position:fixed;bottom:26px;left:24px;width:122px;height:122px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;touch-action:none;z-index:2}#stick{position:absolute;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#ffffffd9}#hint{position:fixed;bottom:12px;right:14px;color:white;text-shadow:0 1px 4px #234;font-size:11px}</style></head>
+<body><div id="status">Connecting…</div><div id="joy"><div id="stick"></div></div><div id="hint">JOYSTICK · WASD</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-
 const SUPABASE_URL='https://gsspytxxbinhhexsaoio.supabase.co';
 const SUPABASE_KEY='sb_publishable_uxjE6gD5-_70X46kwPo9PA_y6p0M78w';
-
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-const status=document.getElementById('status');
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc9d5);
-scene.fog=new THREE.Fog(0x9bc9d5,25,75);
-
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xe5f5ff,0x53613a,2));
-const sun=new THREE.DirectionalLight(0xffedcf,3);
-sun.position.set(-10,18,8);
-sun.castShadow=true;
-scene.add(sun);
-
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(100,100),
- new THREE.MeshStandardMaterial({color:0x547b43,roughness:1})
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const path=new THREE.Mesh(
- new THREE.PlaneGeometry(3,35),
- new THREE.MeshStandardMaterial({color:0xc6ad83})
-);
-path.rotation.x=-Math.PI/2;
-path.position.y=.02;
-scene.add(path);
-
-function tree(x,z,s=1){
- const g=new THREE.Group();
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.18,.3,2.5,8),
-  new THREE.MeshStandardMaterial({color:0x65452c})
- );
- trunk.position.y=1.25;
- trunk.castShadow=true;
- g.add(trunk);
- const leaves=new THREE.Mesh(
-  new THREE.IcosahedronGeometry(1.5,2),
-  new THREE.MeshStandardMaterial({color:0x376b3c,roughness:.9})
- );
- leaves.position.y=3.1;
- leaves.castShadow=true;
- g.add(leaves);
- g.position.set(x,0,z);
- g.scale.setScalar(s);
- scene.add(g);
-}
-[[-7,-7,1.1],[7,-8,1.2],[-9,2,1.3],[9,3,1.1],[-6,10,1],[6,11,1.2]].forEach(p=>tree(...p));
-
-function flower(x,z,color){
- const g=new THREE.Group();
- const stem=new THREE.Mesh(
-  new THREE.CylinderGeometry(.025,.035,.45,6),
-  new THREE.MeshStandardMaterial({color:0x376b37})
- );
- stem.position.y=.22;
- g.add(stem);
- const petal=new THREE.Mesh(
-  new THREE.SphereGeometry(.16,10,10),
-  new THREE.MeshStandardMaterial({color})
- );
- petal.position.y=.48;
- g.add(petal);
- g.position.set(x,0,z);
- scene.add(g);
-}
-for(let i=0;i<65;i++){
- const x=(Math.random()-.5)*22,z=(Math.random()-.5)*22;
- if(Math.abs(x)>2.2)flower(x,z,[0xffd5df,0xffe8a5,0xffffff][i%3]);
-}
-
-const wood=new THREE.MeshStandardMaterial({color:0x80512f});
-const bench=new THREE.Group();
-const seat=new THREE.Mesh(new THREE.BoxGeometry(2.8,.18,.75),wood);
-seat.position.y=.85;bench.add(seat);
-for(const x of [-1.1,1.1]){
- const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,.8,.15),wood);
- leg.position.set(x,.4,0);bench.add(leg);
-}
-const back=new THREE.Mesh(new THREE.BoxGeometry(2.8,.9,.15),wood);
-back.position.set(0,1.3,-.3);bench.add(back);
-bench.position.set(4,0,-3);
-bench.rotation.y=-.3;
-scene.add(bench);
-
-function makeCharacter(color){
- const group=new THREE.Group();
- const body=new THREE.Mesh(
-  new THREE.CylinderGeometry(.3,.35,1.1,12),
-  new THREE.MeshStandardMaterial({color,roughness:.8})
- );
- body.position.y=.85;
- body.castShadow=true;
- group.add(body);
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(.27,16,16),
-  new THREE.MeshStandardMaterial({color:0xf0c5a5})
- );
- head.position.y=1.65;
- head.castShadow=true;
- group.add(head);
- scene.add(group);
- return group;
-}
-
-const myId=crypto.randomUUID();
-const myCharacter=makeCharacter(0x4d8de0);
-myCharacter.position.set(-1,0,0);
-
-let otherCharacter=null;
-let remoteTarget=null;
-let connected=false;
-let blocked=false;
-
-const channel=supabase.channel('our-little-world-global',{
- config:{presence:{key:myId},broadcast:{self:false}}
-});
-
-channel.on('broadcast',{event:'move'},({payload})=>{
- if(payload.id===myId)return;
- if(!otherCharacter){
-  otherCharacter=makeCharacter(0xe77ba6);
- }
- remoteTarget=payload;
-});
-
-channel.on('presence',{event:'sync'},()=>{
- const state=channel.presenceState();
- const players=Object.keys(state);
- if(players.length>2){
-  blocked=true;
-  status.textContent='Garden is full. Only 2 players allowed.';
-  channel.untrack();
-  return;
- }
- const others=players.filter(id=>id!==myId);
- if(others.length===0){
-  status.textContent='Garden ready · Waiting for Jean...';
- }else{
-  status.textContent='You are together in the Garden!';
- }
-});
-
-channel.subscribe(async state=>{
- if(state==='SUBSCRIBED'){
-  const current=channel.presenceState();
-  if(Object.keys(current).length>=2){
-   blocked=true;
-   status.textContent='Garden is full. Please try again later.';
-   return;
-  }
-  await channel.track({online_at:new Date().toISOString()});
-  connected=true;
-  status.textContent='Connected · Waiting for the second player...';
- }
- if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){
-  status.textContent='Connection error. Please refresh.';
- }
-});
-
-let joyX=0,joyY=0;
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-const joystick=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-let touching=false;
-
-function moveJoy(e){
- const r=joystick.getBoundingClientRect();
- const dx=e.clientX-(r.left+r.width/2);
- const dy=e.clientY-(r.top+r.height/2);
- const len=Math.min(42,Math.hypot(dx,dy));
- const a=Math.atan2(dy,dx);
- const x=Math.cos(a)*len,y=Math.sin(a)*len;
- stick.style.transform=`translate(${x}px,${y}px)`;
- joyX=x/42;
- joyY=y/42;
-}
-joystick.addEventListener('pointerdown',e=>{
- touching=true;joystick.setPointerCapture(e.pointerId);moveJoy(e);
-});
-joystick.addEventListener('pointermove',e=>{
- if(touching)moveJoy(e);
-});
-function stopJoy(){
- touching=false;joyX=0;joyY=0;
- stick.style.transform='translate(0,0)';
-}
-joystick.addEventListener('pointerup',stopJoy);
-joystick.addEventListener('pointercancel',stopJoy);
-
-const clock=new THREE.Clock();
-let sendTimer=0;
-
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);
-
- if(!blocked){
-  let x=joyX,z=joyY;
-  if(keys.w||keys.arrowup)z-=1;
-  if(keys.s||keys.arrowdown)z+=1;
-  if(keys.a||keys.arrowleft)x-=1;
-  if(keys.d||keys.arrowright)x+=1;
-
-  const len=Math.hypot(x,z);
-  if(len>1){x/=len;z/=len;}
-
-  myCharacter.position.x+=x*4*dt;
-  myCharacter.position.z+=z*4*dt;
-  myCharacter.position.x=THREE.MathUtils.clamp(myCharacter.position.x,-20,20);
-  myCharacter.position.z=THREE.MathUtils.clamp(myCharacter.position.z,-20,20);
-
-  if(len>.05)myCharacter.rotation.y=Math.atan2(x,z);
-
-  camera.position.set(
-   myCharacter.position.x,
-   myCharacter.position.y+6,
-   myCharacter.position.z+9
-  );
-  camera.lookAt(myCharacter.position.x,1,myCharacter.position.z);
-
-  if(otherCharacter&&remoteTarget){
-   otherCharacter.position.x=THREE.MathUtils.lerp(otherCharacter.position.x,remoteTarget.x,.2);
-   otherCharacter.position.z=THREE.MathUtils.lerp(otherCharacter.position.z,remoteTarget.z,.2);
-   otherCharacter.rotation.y=remoteTarget.rotation;
-  }
-
-  sendTimer+=dt;
-  if(connected&&sendTimer>.07){
-   sendTimer=0;
-   channel.send({
-    type:'broadcast',
-    event:'move',
-    payload:{
-     id:myId,
-     x:myCharacter.position.x,
-     z:myCharacter.position.z,
-     rotation:myCharacter.rotation.y
-    }
-   });
-  }
- }
- renderer.render(scene,camera);
-}
-animate();
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
-</script>
-</body>
-</html>
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY),status=document.querySelector('#status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9d9df);scene.fog=new THREE.Fog(0xb9d9df,42,95);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526044,1.9));const sun=new THREE.DirectionalLight(0xffe6c4,2.6);sun.position.set(-22,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const M=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const mats={soil:M(0x718c53),path:M(0xc5ad88),bark:M(0x65452e),wood:M(0x916341),roof:M(0x754b3b),cream:M(0xe8d9bd),stone:M(0x8b9185),leaves:[M(0x315e39),M(0x3d7041),M(0x4b7844),M(0x587f46)],petals:[M(0xe8a8b9),M(0xf1d18b),M(0xf6eee0),M(0xaaa0d5)]};
+function h(x,z){return (Math.sin(x*.22)*.18+Math.cos(z*.2)*.16+Math.sin((x+z)*.13)*.1)*(Math.max(0,1-Math.max(Math.abs(x),Math.abs(z))/34));}
+function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+// Soft rolling lawn with subtle vertex-colour variation.
+{const n=90,s=68,p=[],col=[],idx=[],a=new THREE.Color(0x68864d),b=new THREE.Color(0x829b5d);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){let x=(i/n-.5)*s,z=(j/n-.5)*s;p.push(x,h(x,z),z);let c=a.clone().lerp(b,(Math.sin(x*1.6+z*.7)*Math.cos(z*1.2)+1)*.12);col.push(c.r,c.g,c.b);if(i<n&&j<n){let k=j*(n+1)+i;idx.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();let lawn=mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0);lawn.castShadow=false;}
+// Curved gravel paths.
+function ribbon(points,w){const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,h(x,z)+.045,z))),v=[],id=[],steps=130;for(let i=0;i<=steps;i++){let t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t),q=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(w/2);v.push(p.x+q.x,p.y,p.z+q.z,p.x-q.x,p.y,p.z-q.z);if(i<steps){let k=i*2;id.push(k,k+1,k+2,k+1,k+3,k+2)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(id);g.computeVertexNormals();let o=mesh(g,mats.path,0,0,0);o.castShadow=false;}
+ribbon([[0,20],[0,13],[.4,7],[0,1],[0,-6],[0,-10]],2.5);ribbon([[0,3],[-4,0],[-8,-4],[-12,-9]],1.9);ribbon([[0,-3],[4,-2],[8,0],[12,5]],1.8);
+// Pond with pebble shoreline.
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x4c9da8,roughness:.2,transparent:true,opacity:.9,clearcoat:1});let water=mesh(new THREE.CircleGeometry(1,64),waterMat,0,h(0,-13)+.02,-13);water.rotation.x=-Math.PI/2;water.scale.set(7,4.5,1);let rim=mesh(new THREE.TorusGeometry(1,.08,8,80),M(0xa09b7d),0,h(0,-13)+.02,-13);rim.rotation.x=Math.PI/2;rim.scale.set(7.15,4.65,1);
+for(let i=0;i<48;i++){let a=i/48*Math.PI*2,x=Math.cos(a)*(7.2+Math.sin(i*8)*.18),z=-13+Math.sin(a)*(4.65+Math.cos(i*4)*.16),r=.13+(i%4)*.035;let rock=mesh(new THREE.DodecahedronGeometry(r,0),mats.stone,x,h(x,z)+r*.3,z);rock.rotation.set(i*.3,i*.7,i*.2)}
+// Wooden footbridge across the water.
+{let bridge=new THREE.Group();for(let i=0;i<14;i++)mesh(new THREE.BoxGeometry(.85,.14,2.35),i%2?mats.wood:mats.bark,-5.5+i*.84,.13,-13,bridge);for(let side of [-1,1]){for(let i=0;i<8;i++)mesh(new THREE.BoxGeometry(.16,.9,.16),mats.bark,-5.2+i*1.5,.58,-13+side*1.2,bridge);mesh(new THREE.BoxGeometry(12,.14,.16),mats.wood,0,1.03,-13+side*1.2,bridge)}scene.add(bridge)}
+// Trees: trunks, branches and clustered leafy crowns.
+function tree(x,z,s=1,k=0){let g=new THREE.Group();g.position.set(x,h(x,z),z);g.scale.setScalar(s);mesh(new THREE.CylinderGeometry(.18,.31,2.6,9),mats.bark,0,1.3,0,g);for(let i=0;i<3;i++){let br=mesh(new THREE.CylinderGeometry(.06,.12,1.25,7),mats.bark,(i-1)*.3,2.25,0,g);br.rotation.z=(i-1)*-.42-.25}for(let i=0;i<4;i++){let crown=mesh(new THREE.IcosahedronGeometry(1.35-(i%2)*.08,2),mats.leaves[(k+i)%4],(i===1?-.7:i===2?.7:0),3.15+(i===3?.75:0),i===2?-.15:0,g);crown.scale.set(1,.95,1)}scene.add(g)}
+[[-16,-17,1.2],[-22,-5,1.1],[-18,9,1.25],[-13,21,1.1],[-5,-24,1.15],[8,-24,1.2],[17,-18,1.3],[23,-5,1.2],[19,12,1.25],[11,22,1.1],[-24,18,1.1],[25,21,1.2],[-11,-2,.85],[14,-2,.9],[-19,-16,.9],[21,5,.9]].forEach((p,i)=>tree(...p,i));
+// Wildflower clusters.
+function flower(x,z,i){let g=new THREE.Group();g.position.set(x,h(x,z),z);mesh(new THREE.CylinderGeometry(.018,.025,.42,5),M(0x3b713d),0,.21,0,g);mesh(new THREE.SphereGeometry(.07,8,8),M(0xe7c15c),0,.45,0,g);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,o=mesh(new THREE.SphereGeometry(.105,8,7),mats.petals[i%4],Math.cos(a)*.12,.46,Math.sin(a)*.12,g);o.scale.y=.65}scene.add(g)}
+for(let i=0;i<125;i++){let a=i*2.399,x=Math.cos(a)*(5.5+(i%7)*.75),z=3+Math.sin(i*12.9)*16;if(Math.hypot(x,(z+13)*1.4)>8.3&&Math.abs(x)>2.3)flower(x,z,i)}
+// Shrub clusters around the garden.
+function shrub(x,z){let g=new THREE.Group();g.position.set(x,h(x,z),z);for(let i=0;i<5;i++){let o=mesh(new THREE.IcosahedronGeometry(.48,1),mats.leaves[i%4],(i-2)*.32,.4+(i%2)*.1,Math.sin(i*2)*.2,g);o.scale.y=.8}scene.add(g)}[[-9,5],[-11,3],[-13,1],[9,5],[11,7],[13,9],[-16,-5],[16,-6],[-7,18],[7,18]].forEach(p=>shrub(...p));
+// Cottage with pitched roof, timber door and blue windows.
+{let g=new THREE.Group();g.position.set(-13,h(-13,-10),-10);mesh(new THREE.BoxGeometry(6,3.5,5),mats.cream,0,1.8,0,g);mesh(new THREE.BoxGeometry(6.6,.2,5.6),mats.bark,0,.15,0,g);let r1=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,-1.5,4.02,0,g);r1.rotation.z=-.62;let r2=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,1.5,4.02,0,g);r2.rotation.z=.62;mesh(new THREE.BoxGeometry(.95,2.1,.15),mats.bark,0,1.08,2.57,g);mesh(new THREE.BoxGeometry(.68,1.7,.08),mats.wood,0,1.08,2.67,g);for(let x of [-2,2]){mesh(new THREE.BoxGeometry(1.05,1.05,.14),mats.wood,x,2.05,2.58,g);mesh(new THREE.BoxGeometry(.82,.82,.08),M(0x83b9bd,.3),x,2.05,2.66,g);mesh(new THREE.BoxGeometry(.08,1,.1),mats.cream,x,2.05,2.72,g);mesh(new THREE.BoxGeometry(1,.08,.1),mats.cream,x,2.05,2.72,g)}mesh(new THREE.BoxGeometry(.6,1.5,.6),mats.roof,2,4.75,-1.5,g);scene.add(g)}
+// Bench by the pond.
+{let g=new THREE.Group();mesh(new THREE.BoxGeometry(2.5,.18,.68),mats.wood,0,.85,0,g);mesh(new THREE.BoxGeometry(2.5,.85,.16),mats.wood,0,1.3,-.27,g);for(let x of [-.95,.95]){mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,0,g);mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,-.48,g)}g.position.set(8,h(8,-5),-5);g.rotation.y=-.45;scene.add(g)}
+// Open-sided gazebo.
+{let g=new THREE.Group();g.position.set(13,h(13,-13),-13);for(let i=0;i<6;i++){let a=i*Math.PI/3;mesh(new THREE.CylinderGeometry(.09,.12,3,8),mats.wood,Math.cos(a)*2,1.5,Math.sin(a)*2,g)}let roof=mesh(new THREE.ConeGeometry(2.65,.95,6),mats.roof,0,3.35,0,g);roof.rotation.y=Math.PI/6;mesh(new THREE.CylinderGeometry(1.7,1.7,.14,6),mats.wood,0,.6,0,g);scene.add(g)}
+// Instanced grass tufts for mobile-friendly detail.
+{let geo=new THREE.ConeGeometry(.05,.38,3);geo.translate(0,.19,0);let grass=new THREE.InstancedMesh(geo,M(0x829d5b),650),d=new THREE.Object3D(),n=0;while(n<650){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x/7,(z+13)/4.5)<1.15||(Math.abs(x)<1.7&&z<20&&z>-10)||(x<-9&&x>-17&&z<-7&&z>-14))continue;d.position.set(x,h(x,z),z);d.rotation.y=Math.random()*6.28;let s=.6+Math.random()*.8;d.scale.set(s,s,s);d.updateMatrix();grass.setMatrixAt(n++,d.matrix)}grass.count=n;scene.add(grass)}
+// Warm garden lamps.
+function lamp(x,z){let g=new THREE.Group();mesh(new THREE.CylinderGeometry(.2,.26,.6,8),mats.bark,0,.3,0,g);mesh(new THREE.BoxGeometry(.48,.1,.48),mats.wood,0,.65,0,g);let glow=mesh(new THREE.SphereGeometry(.15,10,10),new THREE.MeshBasicMaterial({color:0xffe5a5}),0,.85,0,g);let light=new THREE.PointLight(0xffd58a,.45,4);light.position.y=1;g.add(light);g.position.set(x,h(x,z),z);scene.add(g)}[[-3,7],[3,7],[-4,-5],[4,-5],[-10,-4],[10,-4]].forEach(p=>lamp(...p));
+// Simple animated player models.
+function character(shirt,hair){let g=new THREE.Group(),top=M(shirt),skin=M(0xe9bd9c),hairM=M(hair),pants=M(0x34445a),shoe=M(0x292b2e);mesh(new THREE.CylinderGeometry(.28,.35,.82,12),top,0,1.05,0,g);mesh(new THREE.SphereGeometry(.25,16,12),skin,0,1.72,0,g);mesh(new THREE.SphereGeometry(.255,14,10,0,Math.PI*2,0,Math.PI*.55),hairM,0,1.83,0,g);let ll=mesh(new THREE.CylinderGeometry(.105,.12,.62,8),pants,-.14,.36,0,g),rl=mesh(new THREE.CylinderGeometry(.105,.12,.62,8),pants,.14,.36,0,g),la=mesh(new THREE.CylinderGeometry(.075,.09,.62,8),top,-.38,1.05,0,g),ra=mesh(new THREE.CylinderGeometry(.075,.09,.62,8),top,.38,1.05,0,g);la.rotation.z=-.18;ra.rotation.z=.18;mesh(new THREE.BoxGeometry(.2,.12,.34),shoe,-.14,.08,.05,g);mesh(new THREE.BoxGeometry(.2,.12,.34),shoe,.14,.08,.05,g);g.userData.limbs={ll,rl,la,ra};scene.add(g);return g}
+const myId=crypto.randomUUID(),me=character(0x4d8de0,0x30271f);me.position.set(-1,h(-1,13),13);let other=null,target=null,connected=false,blocked=false;
+const channel=supabase.channel('our-little-world-global',{config:{presence:{key:myId},broadcast:{self:false}}});
+channel.on('broadcast',{event:'move'},({payload})=>{if(!payload||payload.id===myId)return;if(!other)other=character(0xe77ba6,0x51352e);target=payload});
+channel.on('presence',{event:'sync'},()=>{let count=Object.keys(channel.presenceState()).length;if(count>2){blocked=true;status.textContent='Garden is full · only two players';channel.untrack()}else status.textContent=count>1?'You are together in the Garden!':'Garden ready · waiting for the second player'});
+channel.subscribe(async state=>{if(state==='SUBSCRIBED'){if(Object.keys(channel.presenceState()).length>=2){blocked=true;status.textContent='Garden is full · try again later';return}await channel.track({online_at:new Date().toISOString()});connected=true;status.textContent='Connected · waiting for the second player'}if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')status.textContent='Connection error · refresh'});
+// Joystick + keyboard.
+let jx=0,jy=0,touch=false;const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);function move(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx),x=Math.cos(a)*l,y=Math.sin(a)*l;stick.style.transform='translate('+x+'px,'+y+'px)';jx=x/42;jy=y/42}joy.addEventListener('pointerdown',e=>{touch=true;joy.setPointerCapture(e.pointerId);move(e)});joy.addEventListener('pointermove',e=>{if(touch)move(e)});function stop(){touch=false;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);
+const clock=new THREE.Clock(),offset=new THREE.Vector3(0,6.3,9.5);let timer=0,walk=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);if(!blocked){let x=jx,z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;let len=Math.hypot(x,z);if(len>1){x/=len;z/=len}me.position.x=THREE.MathUtils.clamp(me.position.x+x*4.1*dt,-29,29);me.position.z=THREE.MathUtils.clamp(me.position.z+z*4.1*dt,-29,29);me.position.y=h(me.position.x,me.position.z);let L=me.userData.limbs;if(len>.05){me.rotation.y=Math.atan2(x,z);walk+=dt*9;L.ll.rotation.x=Math.sin(walk)*.48;L.rl.rotation.x=-Math.sin(walk)*.48;L.la.rotation.x=-Math.sin(walk)*.35;L.ra.rotation.x=Math.sin(walk)*.35}else{for(let o of Object.values(L))o.rotation.x=THREE.MathUtils.damp(o.rotation.x,0,8,dt)}camera.position.lerp(new THREE.Vector3().copy(me.position).add(offset),1-Math.exp(-5*dt));camera.lookAt(me.position.x,me.position.y+1.1,me.position.z);if(other&&target){other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,.22);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,.22);other.position.y=h(other.position.x,other.position.z);other.rotation.y=target.rotation}timer+=dt;if(connected&&timer>.075){timer=0;channel.send({type:'broadcast',event:'move',payload:{id:myId,x:me.position.x,z:me.position.z,rotation:me.rotation.y}})}}water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
