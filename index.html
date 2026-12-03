@@ -75,7 +75,10 @@ function createAvatar(url,x,z,label){
   if(gltf.animations&&gltf.animations.length){
    const mixer=new THREE.AnimationMixer(model);avatarMixers.push(mixer);const clips=gltf.animations;
    const pick=p=>clips.find(a=>p.test(a.name));
-   const idle=pick(/idle|stand|breath|wait/i)||clips[0],walk=pick(/walk|walking|move/i)||idle,run=pick(/run|running|jog|sprint/i)||walk;
+   const idle=pick(/idle|stand|breath|wait/i)||clips[0];
+   const sprint=pick(/sprint/i),walkClip=pick(/walk|walking|move/i)||idle,runClip=pick(/run|running|jog/i)||sprint||walkClip;
+   // The male model uses its Sprint clip for movement; female keeps her original walk/run clips.
+   const isMale=label==='Male',walk=isMale?(sprint||runClip):walkClip,run=isMale?(sprint||runClip):runClip;
    holder.userData.actions={idle:mixer.clipAction(idle),walk:mixer.clipAction(walk),run:mixer.clipAction(run)};
    holder.userData.actions.idle.play();holder.userData.currentAction='idle';holder.userData.clipNames=clips.map(a=>a.name);
   }else{holder.userData.clipNames=[];console.warn(label+' GLB has no animation clips');}
@@ -152,7 +155,7 @@ function animate(){
  if(!me){for(const mixer of avatarMixers)mixer.update(dt);water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);return;}
  let x=0,z=0;if(!blocked){x=jx;z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;}
  let len=Math.hypot(x,z);if(len>1){x/=len;z/=len;len=1;}
- const running=!!keys.shift||Math.hypot(jx,jy)>.88,speed=running?6:4.1;
+ const running=!!keys.shift||Math.hypot(jx,jy)>.88,speed=running?5.55:3.8;
  if(!blocked&&len>.015){const nx=THREE.MathUtils.clamp(me.position.x+x*speed*dt,-32,32),nz=THREE.MathUtils.clamp(me.position.z+z*speed*dt,-32,32);if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;}
  me.position.y=h(me.position.x,me.position.z);if(len>.05)me.rotation.y=Math.atan2(x,z);setAvatarMotion(me,len>.05,running);
  if(other&&target){const follow=1-Math.exp(-12*dt);other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,follow);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,follow);other.position.y=h(other.position.x,other.position.z);other.rotation.y=Number(target.rotation)||0;setAvatarMotion(other,!!target.moving,!!target.running);}
