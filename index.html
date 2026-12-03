@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Our Little World</title>
-<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d9df;font-family:system-ui}canvas{display:block}#status{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:22px;background:#17372dbb;color:white;font-size:13px;white-space:nowrap;z-index:2}#joy{position:fixed;bottom:26px;left:24px;width:122px;height:122px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;touch-action:none;z-index:2}#stick{position:absolute;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#ffffffd9}#hint{position:fixed;bottom:12px;right:14px;color:white;text-shadow:0 1px 4px #234;font-size:11px;z-index:2;max-width:58%;text-align:right}</style>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d9df;font-family:system-ui}canvas{display:block;touch-action:none}#status{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:22px;background:#17372dbb;color:white;font-size:13px;white-space:nowrap;z-index:2}#joy{position:fixed;user-select:none;-webkit-user-select:none;touch-action:none;bottom:26px;left:24px;width:122px;height:122px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;touch-action:none;z-index:2}#stick{position:absolute;pointer-events:none;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#ffffffd9}#hint{position:fixed;bottom:12px;right:14px;color:white;text-shadow:0 1px 4px #234;font-size:11px;z-index:2;max-width:58%;text-align:right}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body><div id="status">Connecting…</div><div id="joy"><div id="stick"></div></div><div id="hint">JOYSTICK TO MOVE · DRAG RIGHT SIDE TO ROTATE CAMERA</div>
 <script type="module">
@@ -61,42 +61,77 @@ function shrub(x,z){let g=new THREE.Group();g.position.set(x,h(x,z),z);for(let i
 {let geo=new THREE.ConeGeometry(.05,.38,3);geo.translate(0,.19,0);let grass=new THREE.InstancedMesh(geo,M(0x829d5b),650),d=new THREE.Object3D(),n=0;while(n<650){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x/7,(z+13)/4.5)<1.15||(Math.abs(x)<1.7&&z<20&&z>-10)||(x<-9&&x>-17&&z<-7&&z>-14))continue;d.position.set(x,h(x,z),z);d.rotation.y=Math.random()*6.28;let s=.6+Math.random()*.8;d.scale.set(s,s,s);d.updateMatrix();grass.setMatrixAt(n++,d.matrix);}grass.count=n;scene.add(grass);}
 // Warm garden lamps.
 function lamp(x,z){let g=new THREE.Group();mesh(new THREE.CylinderGeometry(.2,.26,.6,8),mats.bark,0,.3,0,g);mesh(new THREE.BoxGeometry(.48,.1,.48),mats.wood,0,.65,0,g);mesh(new THREE.SphereGeometry(.15,10,10),new THREE.MeshBasicMaterial({color:0xffe5a5}),0,.85,0,g);let light=new THREE.PointLight(0xffd58a,.45,4);light.position.y=1;g.add(light);g.position.set(x,h(x,z),z);scene.add(g)}[[-3,7],[3,7],[-4,-5],[4,-5],[-10,-4],[10,-4]].forEach(p=>lamp(...p));
-// Animated GLB avatars. Local player = male; remote player = female.
+// Animated GLB avatars. Each device controls its own male/female avatar.
 const MALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-male-rigged-animated.glb';
 const FEMALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-female-rigged-animated.glb';
 const gltfLoader=new GLTFLoader(),avatarMixers=[];
 function createAvatar(url,x,z,label){
- const holder=new THREE.Group();holder.position.set(x,h(x,z),z);holder.userData.actions={};holder.userData.currentAction=null;scene.add(holder);
+ const holder=new THREE.Group();holder.position.set(x,h(x,z),z);holder.userData.actions={};holder.userData.currentAction=null;holder.userData.loaded=false;scene.add(holder);
  gltfLoader.load(url,gltf=>{
   const model=gltf.scene;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  if(size.y>0){const scale=2.15/size.y;model.scale.setScalar(scale);model.position.x-=center.x*scale;model.position.z-=center.z*scale;model.position.y-=bounds.min.y*scale;}
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});holder.add(model);
+  if(size.y>0){const scale=2.15/size.y;model.scale.setScalar(scale);model.position.x=-center.x*scale;model.position.z=-center.z*scale;model.position.y=-bounds.min.y*scale;}
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});holder.add(model);holder.userData.loaded=true;
   if(gltf.animations&&gltf.animations.length){
-   const mixer=new THREE.AnimationMixer(model);avatarMixers.push(mixer);
-   const clips=gltf.animations,pick=p=>clips.find(a=>p.test(a.name));
+   const mixer=new THREE.AnimationMixer(model);avatarMixers.push(mixer);const clips=gltf.animations;
+   const pick=p=>clips.find(a=>p.test(a.name));
    const idle=pick(/idle|stand|breath|wait/i)||clips[0],walk=pick(/walk|walking|move/i)||idle,run=pick(/run|running|jog|sprint/i)||walk;
    holder.userData.actions={idle:mixer.clipAction(idle),walk:mixer.clipAction(walk),run:mixer.clipAction(run)};
    holder.userData.actions.idle.play();holder.userData.currentAction='idle';holder.userData.clipNames=clips.map(a=>a.name);
   }else{holder.userData.clipNames=[];console.warn(label+' GLB has no animation clips');}
   console.info(label+' avatar loaded',holder.userData.clipNames);
- },undefined,error=>{console.error('Could not load '+label+' GLB',error);status.textContent=label+' character failed to load · check model URL';});
+ },undefined,error=>{console.error('Could not load '+label+' GLB',error);status.textContent=label+' model failed to load · check its Supabase file URL';});
  return holder;
 }
 function setAvatarMotion(avatar,moving,running=false){
- if(!avatar||!avatar.userData.actions)return;
- const name=moving?(running?'run':'walk'):'idle',actions=avatar.userData.actions,next=actions[name]||actions.walk||actions.idle;
- if(!next)return;
+ if(!avatar||!avatar.userData.actions)return;const actions=avatar.userData.actions;
+ const name=moving?(running?'run':'walk'):'idle',next=actions[name]||actions.walk||actions.idle;if(!next)return;
  if(avatar.userData.currentAction!==name){const previous=actions[avatar.userData.currentAction];next.reset().fadeIn(.18).play();if(previous&&previous!==next)previous.fadeOut(.18);avatar.userData.currentAction=name;}
 }
-const myId=crypto.randomUUID(),me=createAvatar(MALE_MODEL_URL,-1,13,'Male');
-let other=null,target=null,connected=false,blocked=false;
+const myId=crypto.randomUUID();
+let me=null,other=null,target=null,connected=false,blocked=false,remoteId=null,myRole=null,remoteRole=null;
 const channel=supabase.channel('our-little-world-global',{config:{presence:{key:myId},broadcast:{self:false}}});
-channel.on('broadcast',{event:'move'},({payload})=>{if(!payload||payload.id===myId)return;if(!other)other=createAvatar(FEMALE_MODEL_URL,payload.x,payload.z,'Female');target=payload});
-channel.on('presence',{event:'sync'},()=>{let count=Object.keys(channel.presenceState()).length;if(count>2){blocked=true;status.textContent='Garden is full · only two players';channel.untrack()}else status.textContent=count>1?'You are together in the Garden!':'Garden ready · waiting for the second player'});
-channel.subscribe(async state=>{if(state==='SUBSCRIBED'){if(Object.keys(channel.presenceState()).length>=2){blocked=true;status.textContent='Garden is full · try again later';return}await channel.track({online_at:new Date().toISOString()});connected=true;status.textContent='Connected · waiting for the second player'}if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')status.textContent='Connection error · refresh'});
-// Joystick + keyboard.
-let jx=0,jy=0,touch=false;const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);function move(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx),x=Math.cos(a)*l,y=Math.sin(a)*l;stick.style.transform='translate('+x+'px,'+y+'px)';jx=x/42;jy=y/42}joy.addEventListener('pointerdown',e=>{touch=true;joy.setPointerCapture(e.pointerId);move(e)});joy.addEventListener('pointermove',e=>{if(touch)move(e)});function stop(){touch=false;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);
+function ensureRemote(payload={},role=remoteRole){
+ if(!role)return;
+ const x=Number.isFinite(Number(payload.x))?Number(payload.x):1,z=Number.isFinite(Number(payload.z))?Number(payload.z):13;
+ if(!other||other.userData.role!==role){const oldX=other?other.position.x:x,oldZ=other?other.position.z:z;if(other)scene.remove(other);other=createAvatar(role==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,oldX,oldZ,role==='male'?'Male':'Female');other.userData.role=role;}
+ if(Number.isFinite(Number(payload.x))&&Number.isFinite(Number(payload.z)))target={...payload,x,z};
+}
+function syncRemoteFromPresence(){
+ const state=channel.presenceState();
+ const entries=Object.entries(state).map(([key,metas])=>{const meta=Array.isArray(metas)?(metas[0]||{}):{};return {key,meta,joinedAt:Number(meta.joinedAt)||0};});
+ if(!entries.some(entry=>entry.key===myId))return;
+ if(entries.length>2){blocked=true;status.textContent='Garden is full · only two players';return;}
+ blocked=false;entries.sort((a,b)=>(a.joinedAt-b.joinedAt)||a.key.localeCompare(b.key));
+ const localIndex=entries.findIndex(entry=>entry.key===myId),localRole=localIndex===0?'male':'female';
+ const remote=entries.find(entry=>entry.key!==myId);myRole=localRole;remoteRole=remote?(localIndex===0?'female':'male'):null;
+ const ownMeta=entries[localIndex].meta;
+ if(!me){me=createAvatar(myRole==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,myRole==='male'?-1:1,13,myRole==='male'?'Male':'Female');me.userData.role=myRole;}else if(me.userData.role!==myRole){const oldX=me.position.x,oldZ=me.position.z;scene.remove(me);me=createAvatar(myRole==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,oldX,oldZ,myRole==='male'?'Male':'Female');me.userData.role=myRole;}
+ if(!remote){if(other){scene.remove(other);other=null;}target=null;remoteId=null;status.textContent='Garden ready · waiting for the second player';return;}
+ remoteId=remote.key;const remoteStartX=remoteRole==='male'?-1:1;ensureRemote({x:remoteStartX,z:13},remoteRole);status.textContent='You are together in the Garden!';
+}
+channel.on('broadcast',{event:'move'},({payload})=>{if(!payload||payload.id===myId)return;ensureRemote(payload,remoteRole);});
+channel.on('presence',{event:'sync'},syncRemoteFromPresence);
+channel.subscribe(async state=>{
+ if(state==='SUBSCRIBED'){
+  const peers=Object.keys(channel.presenceState()).filter(key=>key!==myId);
+  if(peers.length>=2){blocked=true;status.textContent='Garden is full · only two players';return;}
+  const result=await channel.track({joinedAt:Date.now(),online_at:new Date().toISOString(),x:-1,z:13,rotation:0,moving:false});
+  if(result==='ok'||result?.status==='ok'){connected=true;syncRemoteFromPresence();}
+  else status.textContent='Could not join · refresh the page';
+ }
+ if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')status.textContent='Connection error · refresh';
+});
+// Reliable touch joystick and keyboard input.
+let jx=0,jy=0,touch=false,touchPointerId=null;
+const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+function updateJoystick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),distance=Math.hypot(dx,dy),limit=42,scale=distance>limit?limit/distance:1,x=dx*scale,y=dy*scale;stick.style.transform=`translate(${x}px,${y}px)`;jx=x/limit;jy=y/limit;}
+function stopJoystick(){touch=false;touchPointerId=null;jx=0;jy=0;stick.style.transform='translate(0,0)';}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();touch=true;touchPointerId=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
+document.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touchPointerId){e.preventDefault();updateJoystick(e);}},{passive:false});
+document.addEventListener('pointerup',e=>{if(touch&&e.pointerId===touchPointerId)stopJoystick();});
+document.addEventListener('pointercancel',e=>{if(touch&&e.pointerId===touchPointerId)stopJoystick();});
 // Third-person orbit camera.
 let camYaw=0,camPitch=.28,camDistance=10.5,camPointer=null,lastPX=0,lastPY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){camPointer=e.pointerId;lastPX=e.clientX;lastPY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
@@ -104,28 +139,26 @@ renderer.domElement.addEventListener('pointermove',e=>{if(camPointer!==e.pointer
 renderer.domElement.addEventListener('pointerup',e=>{if(camPointer===e.pointerId)camPointer=null});renderer.domElement.addEventListener('pointercancel',()=>camPointer=null);
 renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.012,6,16)},{passive:true});
 const clock=new THREE.Clock();let timer=0;
-// Collision checks for pond, cottage, bench, pavilion and trees.
+// Conservative collision checks; movement remains free if a single axis is blocked.
 const solids=[{x:-13,z:-10,rx:3.2,rz:2.8},{x:8,z:-5,rx:1.45,rz:.75},{x:13,z:-13,r:3.45},...[[-16,-17,1.25],[-22,-5,1.15],[-18,9,1.3],[-13,21,1.15],[-5,-24,1.2],[8,-24,1.25],[17,-18,1.35],[23,-5,1.25],[19,12,1.3],[11,22,1.15],[-24,18,1.15],[25,21,1.25],[-11,-2,.95],[14,-2,1.0],[-19,-16,1.0],[21,5,1.0]].map(([x,z,r])=>({x,z,r}))];
 function collides(px,pz){
+ // Keep the pond shoreline clear while leaving the bridge crossing open.
  if(Math.hypot(px/7,(pz+13)/4.5)<.96&&!(Math.abs(px)<5.7&&Math.abs(pz+13)<1.0))return true;
- for(const o of solids){const dx=px-o.x,dz=pz-o.z;if(o.r!==undefined){if(dx*dx+dz*dz<(o.r+.34)**2)return true}else if(Math.abs(dx)<o.rx+.3&&Math.abs(dz)<o.rz+.3)return true;}
+ for(const o of solids){const dx=px-o.x,dz=pz-o.z;if(o.r!==undefined){if(dx*dx+dz*dz<(o.r+.22)**2)return true;}else if(Math.abs(dx)<o.rx+.2&&Math.abs(dz)<o.rz+.2)return true;}
  return false;
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
- if(!blocked){
-  let x=jx,z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;
-  let len=Math.hypot(x,z);if(len>1){x/=len;z/=len;}
-  const running=!!keys.shift||Math.hypot(jx,jy)>.88,speed=running?6:4.1;
-  const nx=THREE.MathUtils.clamp(me.position.x+x*speed*dt,-30,30),nz=THREE.MathUtils.clamp(me.position.z+z*speed*dt,-30,30);
-  if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;
-  me.position.y=h(me.position.x,me.position.z);if(len>.05)me.rotation.y=Math.atan2(x,z);setAvatarMotion(me,len>.05,running);
-  const lookAt=new THREE.Vector3(me.position.x,me.position.y+1.05,me.position.z),horizontal=camDistance*Math.cos(camPitch);
-  const desired=new THREE.Vector3(lookAt.x+Math.sin(camYaw)*horizontal,lookAt.y+camDistance*Math.sin(camPitch),lookAt.z+Math.cos(camYaw)*horizontal);
-  camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(lookAt);
-  if(other&&target){other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,.22);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,.22);other.position.y=h(other.position.x,other.position.z);other.rotation.y=target.rotation||0;setAvatarMotion(other,!!target.moving,!!target.running);}
-  timer+=dt;if(connected&&timer>.075){timer=0;channel.send({type:'broadcast',event:'move',payload:{id:myId,x:me.position.x,z:me.position.z,rotation:me.rotation.y,moving:len>.05,running}});}
- }
+ if(!me){for(const mixer of avatarMixers)mixer.update(dt);water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);return;}
+ let x=0,z=0;if(!blocked){x=jx;z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;}
+ let len=Math.hypot(x,z);if(len>1){x/=len;z/=len;len=1;}
+ const running=!!keys.shift||Math.hypot(jx,jy)>.88,speed=running?6:4.1;
+ if(!blocked&&len>.015){const nx=THREE.MathUtils.clamp(me.position.x+x*speed*dt,-32,32),nz=THREE.MathUtils.clamp(me.position.z+z*speed*dt,-32,32);if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;}
+ me.position.y=h(me.position.x,me.position.z);if(len>.05)me.rotation.y=Math.atan2(x,z);setAvatarMotion(me,len>.05,running);
+ if(other&&target){const follow=1-Math.exp(-12*dt);other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,follow);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,follow);other.position.y=h(other.position.x,other.position.z);other.rotation.y=Number(target.rotation)||0;setAvatarMotion(other,!!target.moving,!!target.running);}
+ const lookAt=new THREE.Vector3(me.position.x,me.position.y+1.05,me.position.z),horizontal=camDistance*Math.cos(camPitch),desired=new THREE.Vector3(lookAt.x+Math.sin(camYaw)*horizontal,lookAt.y+camDistance*Math.sin(camPitch),lookAt.z+Math.cos(camYaw)*horizontal);
+ camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(lookAt);
+ timer+=dt;if(connected&&!blocked&&timer>.09){timer=0;channel.send({type:'broadcast',event:'move',payload:{id:myId,x:me.position.x,z:me.position.z,rotation:me.rotation.y,moving:len>.05,running}});}
  for(const mixer of avatarMixers)mixer.update(dt);
  water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);
 }
