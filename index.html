@@ -6,6 +6,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 // ---------- সেটিং: এই সংখ্যাগুলো বদলে টিউন করা যায় ----------
 const WALK_SPEED=3.8,RUN_SPEED=5.55;           // হাঁটা ও দৌড়ের গতি
@@ -46,9 +48,10 @@ function shrub(x,z){let g=new THREE.Group();g.position.set(x,h(x,z),z);for(let i
 {let g=new THREE.Group();g.position.set(-13,h(-13,-10),-10);mesh(new THREE.BoxGeometry(6,3.5,5),mats.cream,0,1.8,0,g);mesh(new THREE.BoxGeometry(6.6,.2,5.6),mats.bark,0,.15,0,g);let r1=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,-1.5,4.02,0,g);r1.rotation.z=.62;let r2=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,1.5,4.02,0,g);r2.rotation.z=-.62;mesh(new THREE.BoxGeometry(.95,2.1,.15),mats.bark,0,1.08,2.57,g);mesh(new THREE.BoxGeometry(.68,1.7,.08),mats.wood,0,1.08,2.67,g);for(let x of [-2,2]){mesh(new THREE.BoxGeometry(1.05,1.05,.14),mats.wood,x,2.05,2.58,g);mesh(new THREE.BoxGeometry(.82,.82,.08),M(0x83b9bd,.3),x,2.05,2.66,g);mesh(new THREE.BoxGeometry(.08,1,.1),mats.cream,x,2.05,2.72,g);mesh(new THREE.BoxGeometry(1,.08,.1),mats.cream,x,2.05,2.72,g)}mesh(new THREE.BoxGeometry(.6,1.5,.6),mats.roof,2,4.75,-1.5,g);scene.add(g)}
 // Bench by the pond.
 {let g=new THREE.Group();mesh(new THREE.BoxGeometry(2.5,.18,.68),mats.wood,0,.85,0,g);mesh(new THREE.BoxGeometry(2.5,.85,.16),mats.wood,0,1.3,-.27,g);for(let x of [-.95,.95]){mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,0,g);mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,-.48,g)}g.position.set(8,h(8,-5),-5);g.rotation.y=-.45;scene.add(g)}
-// Grand white garden pavilion.
+// Old code-built pavilion: stays visible until the gazebo model has downloaded.
+let oldGazebo=null;
 {
- const g=new THREE.Group();g.position.set(13,h(13,-13),-13);
+ const g=new THREE.Group();g.position.set(13,h(13,-13),-13);oldGazebo=g;
  const white=M(0xf0eee5,.72),trim=M(0xd2cfc5,.62),marble=M(0xe1dfd7,.5),gold=M(0xb9a16f,.48),vine=M(0x567b4a);
  for(const [radius,y,height,material] of [[4.0,.18,.34,marble],[3.7,.48,.28,white],[3.35,.76,.24,marble]]){const pl=mesh(new THREE.CylinderGeometry(radius*.98,radius,height,8),material,0,y,0,g);pl.rotation.y=Math.PI/8;}
  for(let i=0;i<4;i++)mesh(new THREE.BoxGeometry(3.1-i*.18,.2,.72),i%2?marble:white,0,.16+i*.19,2.55+i*.38,g);
@@ -73,6 +76,34 @@ const FEMALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/obje
 const gltfLoader=new GLTFLoader(),avatarMixers=[],avatars={},modelStatus={};
 const loadBox=document.querySelector('#load');
 const showModelStatus=()=>{loadBox.textContent=Object.values(modelStatus).filter(Boolean).join('\n');};
+
+// ---------- Gazebo model ----------
+const GAZEBO_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-gazebo.glb';
+const GAZEBO_HEIGHT=6.35*1.5; // old pavilion was 6.35 tall; this is 1.5x
+const GAZEBO_TURN=0;          // radians; change if the entrance faces the wrong way (1.57 = quarter turn)
+{const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
+ gltfLoader.setDRACOLoader?.(draco);gltfLoader.setMeshoptDecoder?.(MeshoptDecoder);}
+function placeGazebo(model){
+ const turned=new THREE.Group();turned.rotation.y=GAZEBO_TURN;turned.add(model);turned.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(turned),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const k=GAZEBO_HEIGHT/(size.y||1),half=Math.max(size.x,size.z)*k/2;
+ turned.scale.setScalar(k);turned.position.set(-center.x*k,-box.min.y*k,-center.z*k);
+ // A bigger gazebo is moved sideways so it stays clear of the pond and bridge.
+ const cx=Math.min(32-half,Math.max(13,8.4+half)),cz=-13,radius=half*.9;
+ const spot=new THREE.Group();spot.position.set(cx,h(cx,cz),cz);spot.add(turned);
+ // Hide trees, shrubs, flowers and lamps that would stick through it.
+ for(const o of scene.children){if(o===oldGazebo||o.userData?.role)continue;const p=o.position;if((p.x||p.z)&&Math.hypot(p.x-cx,p.z-cz)<half+.5)o.visible=false;}
+ for(let i=solids.length-1;i>=0;i--){const o=solids[i];if(Math.hypot(o.x-cx,o.z-cz)<half+.5)solids.splice(i,1);}
+ solids.push({x:cx,z:cz,r:radius});
+ if(oldGazebo)scene.remove(oldGazebo);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ scene.add(spot);
+ // Never leave my character trapped inside it.
+ if(me){const dx=me.position.x-cx,dz=me.position.z-cz,d=Math.hypot(dx,dz),out=radius+.4;if(d<out){me.position.x=cx+(d?dx/d:0)*out;me.position.z=cz+(d?dz/d:1)*out;}}
+}
+gltfLoader.load(GAZEBO_URL,gltf=>{placeGazebo(gltf.scene);modelStatus.gazebo='';showModelStatus();},
+ progress=>{modelStatus.gazebo='Gazebo loading '+(progress.total?Math.min(100,Math.round(progress.loaded/progress.total*100))+'%':Math.round(progress.loaded/1048576)+' MB');showModelStatus();},
+ error=>{console.error('Could not load gazebo',error);modelStatus.gazebo='Gazebo failed to load: '+(error?.message||error);showModelStatus();});
 // If a clip itself moves the model forward ("root motion"), that adds to the game's own movement and
 // snaps back every loop. Remove the net drift; clips that already walk in place stay unchanged.
 function removeRootMotion(clip){
