@@ -1,38 +1,44 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Our Little World</title>
-<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d9df;font-family:system-ui}canvas{display:block;touch-action:none}#status{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:22px;background:#17372dbb;color:white;font-size:13px;white-space:nowrap;z-index:2}#joy{position:fixed;user-select:none;-webkit-user-select:none;touch-action:none;bottom:26px;left:24px;width:122px;height:122px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;touch-action:none;z-index:2}#stick{position:absolute;pointer-events:none;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#ffffffd9}#hint{position:fixed;bottom:12px;right:14px;color:white;text-shadow:0 1px 4px #234;font-size:11px;z-index:2;max-width:58%;text-align:right}</style>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d9df;font-family:system-ui}canvas{display:block;touch-action:none}#status{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:22px;background:#17372dbb;color:white;font-size:13px;white-space:nowrap;z-index:2}#joy{position:fixed;user-select:none;-webkit-user-select:none;touch-action:none;bottom:26px;left:24px;width:122px;height:122px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;touch-action:none;z-index:2}#stick{position:absolute;pointer-events:none;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#ffffffd9}#hint{position:fixed;bottom:12px;right:14px;color:white;text-shadow:0 1px 4px #234;font-size:11px;z-index:2;max-width:58%;text-align:right;pointer-events:none}#load{position:fixed;top:54px;left:4%;width:92%;color:white;text-shadow:0 1px 4px #234;font-size:12px;text-align:center;white-space:pre-line;pointer-events:none;z-index:2}#debug{display:none;position:fixed;top:92px;left:8px;max-width:94%;padding:6px 8px;border-radius:8px;background:#000a;color:#dfe;font:11px monospace;white-space:pre-wrap;pointer-events:none;z-index:3}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><div id="status">Connecting…</div><div id="joy"><div id="stick"></div></div><div id="hint">JOYSTICK TO MOVE · DRAG RIGHT SIDE TO ROTATE CAMERA</div>
+<body><div id="status">Connecting…</div><div id="load"></div><div id="debug"></div><div id="joy"><div id="stick"></div></div><div id="hint">JOYSTICK TO MOVE · DRAG RIGHT SIDE TO ROTATE CAMERA</div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+// ---------- সেটিং: এই সংখ্যাগুলো বদলে টিউন করা যায় ----------
+const WALK_SPEED=3.8,RUN_SPEED=5.55;           // হাঁটা ও দৌড়ের গতি
+const ANIM_SPEED={male:1,female:1.1};          // পা নড়ার গতি: সংখ্যা বড় = প্রতি পদক্ষেপে কম দূরত্ব
+const DEBUG=/[?&]debug/.test(location.search); // লিংকের শেষে ?debug দিলে তথ্য আর টিউন বাটন আসে
 const SUPABASE_URL='https://gsspytxxbinhhexsaoio.supabase.co';
 const SUPABASE_KEY='sb_publishable_uxjE6gD5-_70X46kwPo9PA_y6p0M78w';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY),status=document.querySelector('#status');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9d9df);scene.fog=new THREE.Fog(0xb9d9df,42,95);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);camera.position.set(0,6,24);camera.lookAt(0,1,12);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526044,1.9));const sun=new THREE.DirectionalLight(0xffe6c4,2.6);sun.position.set(-22,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
 const M=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const mats={soil:M(0x718c53),path:M(0xc5ad88),bark:M(0x65452e),wood:M(0x916341),roof:M(0x754b3b),cream:M(0xe8d9bd),stone:M(0x8b9185),leaves:[M(0x315e39),M(0x3d7041),M(0x4b7844),M(0x587f46)],petals:[M(0xe8a8b9),M(0xf1d18b),M(0xf6eee0),M(0xaaa0d5)]};
-function h(x,z){return (Math.sin(x*.22)*.18+Math.cos(z*.2)*.16+Math.sin((x+z)*.13)*.1)*(Math.max(0,1-Math.max(Math.abs(x),Math.abs(z))/34));}
+// The ground is flat under the pond, so grass cannot poke through the water.
+const POND_Y=-.2;
+function h(x,z){const y=(Math.sin(x*.22)*.18+Math.cos(z*.2)*.16+Math.sin((x+z)*.13)*.1)*(Math.max(0,1-Math.max(Math.abs(x),Math.abs(z))/34)),t=Math.min(1,Math.max(0,(Math.hypot(x/7,(z+13)/4.5)-1.05)/.45));return POND_Y+(y-POND_Y)*t*t*(3-2*t);}
 function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 // Soft rolling lawn with subtle vertex-colour variation.
 {const n=90,s=68,p=[],col=[],idx=[],a=new THREE.Color(0x68864d),b=new THREE.Color(0x829b5d);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){let x=(i/n-.5)*s,z=(j/n-.5)*s;p.push(x,h(x,z),z);let c=a.clone().lerp(b,(Math.sin(x*1.6+z*.7)*Math.cos(z*1.2)+1)*.12);col.push(c.r,c.g,c.b);if(i<n&&j<n){let k=j*(n+1)+i;idx.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();let lawn=mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0);lawn.castShadow=false;}
 // Curved gravel paths.
-function ribbon(points,w){const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,h(x,z)+.045,z))),v=[],id=[],steps=130;for(let i=0;i<=steps;i++){let t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t),q=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(w/2);v.push(p.x+q.x,p.y,p.z+q.z,p.x-q.x,p.y,p.z-q.z);if(i<steps){let k=i*2;id.push(k,k+1,k+2,k+1,k+3,k+2)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(id);g.computeVertexNormals();let o=mesh(g,mats.path,0,0,0);o.castShadow=false;}
-ribbon([[0,20],[0,13],[.4,7],[0,1],[0,-6],[0,-10]],2.5);ribbon([[0,3],[-4,0],[-8,-4],[-12,-9]],1.9);ribbon([[0,-3],[4,-2],[8,0],[12,5]],1.8);
+function ribbon(points,w){const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,h(x,z)+.045,z))),v=[],id=[],steps=130;for(let i=0;i<=steps;i++){let t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t),q=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(w/2);for(const side of [1,-1]){const x=p.x+q.x*side,z=p.z+q.z*side;v.push(x,h(x,z)+.05,z);}if(i<steps){let k=i*2;id.push(k,k+2,k+1,k+1,k+2,k+3)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(id);g.computeVertexNormals();let o=mesh(g,mats.path,0,0,0);o.castShadow=false;}
+ribbon([[0,20],[0,13],[.4,7],[0,1],[0,-6],[0,-8.4]],2.5);ribbon([[0,3],[-4,0],[-8,-4],[-12,-9]],1.9);ribbon([[0,-3],[4,-2],[8,0],[12,5]],1.8);
 // Pond with pebble shoreline.
-const waterMat=new THREE.MeshPhysicalMaterial({color:0x4c9da8,roughness:.2,transparent:true,opacity:.9,clearcoat:1});let water=mesh(new THREE.CircleGeometry(1,64),waterMat,0,h(0,-13)+.02,-13);water.rotation.x=-Math.PI/2;water.scale.set(7,4.5,1);let rim=mesh(new THREE.TorusGeometry(1,.08,8,80),M(0xa09b7d),0,h(0,-13)+.02,-13);rim.rotation.x=Math.PI/2;rim.scale.set(7.15,4.65,1);
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x4c9da8,roughness:.2,transparent:true,opacity:.9,clearcoat:1});let water=mesh(new THREE.CircleGeometry(1,64),waterMat,0,h(0,-13)+.06,-13);water.rotation.x=-Math.PI/2;water.scale.set(7,4.5,1);let rim=mesh(new THREE.TorusGeometry(1,.08,8,80),M(0xa09b7d),0,h(0,-13)+.06,-13);rim.rotation.x=Math.PI/2;rim.scale.set(7.15,4.65,1);
 for(let i=0;i<48;i++){let a=i/48*Math.PI*2,x=Math.cos(a)*(7.2+Math.sin(i*8)*.18),z=-13+Math.sin(a)*(4.65+Math.cos(i*4)*.16),r=.13+(i%4)*.035;let rock=mesh(new THREE.DodecahedronGeometry(r,0),mats.stone,x,h(x,z)+r*.3,z);rock.rotation.set(i*.3,i*.7,i*.2)}
 // Wooden footbridge across the water.
-{let bridge=new THREE.Group();for(let i=0;i<14;i++)mesh(new THREE.BoxGeometry(.85,.14,2.35),i%2?mats.wood:mats.bark,-5.5+i*.84,.13,-13,bridge);for(let side of [-1,1]){for(let i=0;i<8;i++)mesh(new THREE.BoxGeometry(.16,.9,.16),mats.bark,-5.2+i*1.5,.58,-13+side*1.2,bridge);mesh(new THREE.BoxGeometry(12,.14,.16),mats.wood,0,1.03,-13+side*1.2,bridge)}scene.add(bridge)}
+{let bridge=new THREE.Group();for(let i=0;i<18;i++)mesh(new THREE.BoxGeometry(.85,.14,2.35),i%2?mats.wood:mats.bark,-7.14+i*.84,.13,-13,bridge);for(let side of [-1,1]){for(let i=0;i<11;i++)mesh(new THREE.BoxGeometry(.16,.9,.16),mats.bark,-7.25+i*1.45,.58,-13+side*1.2,bridge);mesh(new THREE.BoxGeometry(14.8,.14,.16),mats.wood,0,1.03,-13+side*1.2,bridge)}scene.add(bridge)}
 // Trees: trunks, branches and clustered leafy crowns.
 function tree(x,z,s=1,k=0){let g=new THREE.Group();g.position.set(x,h(x,z),z);g.scale.setScalar(s);mesh(new THREE.CylinderGeometry(.18,.31,2.6,9),mats.bark,0,1.3,0,g);for(let i=0;i<3;i++){let br=mesh(new THREE.CylinderGeometry(.06,.12,1.25,7),mats.bark,(i-1)*.3,2.25,0,g);br.rotation.z=(i-1)*-.42-.25}for(let i=0;i<4;i++){let crown=mesh(new THREE.IcosahedronGeometry(1.35-(i%2)*.08,2),mats.leaves[(k+i)%4],(i===1?-.7:i===2?.7:0),3.15+(i===3?.75:0),i===2?-.15:0,g);crown.scale.set(1,.95,1)}scene.add(g)}
 [[-16,-17,1.2],[-22,-5,1.1],[-18,9,1.25],[-13,21,1.1],[-5,-24,1.15],[8,-24,1.2],[17,-18,1.3],[23,-5,1.2],[19,12,1.25],[11,22,1.1],[-24,18,1.1],[25,21,1.2],[-11,-2,.85],[14,-2,.9],[-19,-16,.9],[21,5,.9]].forEach((p,i)=>tree(...p,i));
 // Wildflower clusters.
-function flower(x,z,i){let g=new THREE.Group();g.position.set(x,h(x,z),z);mesh(new THREE.CylinderGeometry(.018,.025,.42,5),M(0x3b713d),0,.21,0,g);mesh(new THREE.SphereGeometry(.07,8,8),M(0xe7c15c),0,.45,0,g);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,o=mesh(new THREE.SphereGeometry(.105,8,7),mats.petals[i%4],Math.cos(a)*.12,.46,Math.sin(a)*.12,g);o.scale.y=.65}scene.add(g)}
+function flower(x,z,i){let g=new THREE.Group();g.position.set(x,h(x,z),z);mesh(new THREE.CylinderGeometry(.018,.025,.42,5),M(0x3b713d),0,.21,0,g);mesh(new THREE.SphereGeometry(.07,8,8),M(0xe7c15c),0,.45,0,g);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,o=mesh(new THREE.SphereGeometry(.105,8,7),mats.petals[i%4],Math.cos(a)*.12,.46,Math.sin(a)*.12,g);o.scale.y=.65}g.traverse(o=>o.castShadow=false);scene.add(g)}
 for(let i=0;i<125;i++){let a=i*2.399,x=Math.cos(a)*(5.5+(i%7)*.75),z=3+Math.sin(i*12.9)*16;if(Math.hypot(x,(z+13)*1.4)>8.3&&Math.abs(x)>2.3)flower(x,z,i)}
 // Shrub clusters around the garden.
 function shrub(x,z){let g=new THREE.Group();g.position.set(x,h(x,z),z);for(let i=0;i<5;i++){let o=mesh(new THREE.IcosahedronGeometry(.48,1),mats.leaves[i%4],(i-2)*.32,.4+(i%2)*.1,Math.sin(i*2)*.2,g);o.scale.y=.8}scene.add(g)}[[-9,5],[-11,3],[-13,1],[9,5],[11,7],[13,9],[-16,-5],[16,-6],[-7,18],[7,18]].forEach(p=>shrub(...p));
@@ -64,66 +70,111 @@ function lamp(x,z){let g=new THREE.Group();mesh(new THREE.CylinderGeometry(.2,.2
 // Animated GLB avatars. Each device controls its own male/female avatar.
 const MALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-male-rigged-animated.glb';
 const FEMALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-female-rigged-animated.glb';
-const gltfLoader=new GLTFLoader(),avatarMixers=[];
-function createAvatar(url,x,z,label){
- const holder=new THREE.Group();holder.position.set(x,h(x,z),z);holder.userData.actions={};holder.userData.currentAction=null;holder.userData.loaded=false;scene.add(holder);
- gltfLoader.load(url,gltf=>{
+const gltfLoader=new GLTFLoader(),avatarMixers=[],avatars={},modelStatus={};
+const loadBox=document.querySelector('#load');
+const showModelStatus=()=>{loadBox.textContent=Object.values(modelStatus).filter(Boolean).join('\n');};
+// If a clip itself moves the model forward ("root motion"), that adds to the game's own movement and
+// snaps back every loop. Remove the net drift; clips that already walk in place stay unchanged.
+function removeRootMotion(clip){
+ let most=0;
+ for(const track of clip.tracks){
+  const n=track.times.length,v=track.values;if(!/\.position$/.test(track.name)||n<2||v.length!==n*3)continue;
+  const t0=track.times[0],span=track.times[n-1]-t0;if(span<=0)continue;
+  for(let c=0;c<3;c++){const drift=v[(n-1)*3+c]-v[c];most=Math.max(most,Math.abs(drift));for(let i=0;i<n;i++)v[i*3+c]-=drift*(track.times[i]-t0)/span;}
+ }
+ return most;
+}
+function createAvatar(role){
+ const isMale=role==='male',label=isMale?'Male':'Female',x=isMale?-1:1,z=13;
+ const holder=new THREE.Group();holder.position.set(x,h(x,z),z);
+ Object.assign(holder.userData,{role,actions:{},currentAction:null,hasIdle:false,info:''});
+ // A coloured capsule stands in while the ~33 MB model downloads (or if it fails).
+ const placeholder=mesh(new THREE.CapsuleGeometry(.32,1.1,4,10),M(isMale?0x4f7fd1:0xd1679a),0,.87,0,holder);
+ modelStatus[role]=`${label} model loading…`;showModelStatus();
+ gltfLoader.load(isMale?MALE_MODEL_URL:FEMALE_MODEL_URL,gltf=>{
   const model=gltf.scene;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(size.y>0){const scale=2.15/size.y;model.scale.setScalar(scale);model.position.x=-center.x*scale;model.position.z=-center.z*scale;model.position.y=-bounds.min.y*scale;}
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});holder.add(model);holder.userData.loaded=true;
-  if(gltf.animations&&gltf.animations.length){
-   const mixer=new THREE.AnimationMixer(model);avatarMixers.push(mixer);const clips=gltf.animations;
-   const pick=p=>clips.find(a=>p.test(a.name));
-   const idle=pick(/idle|stand|breath|wait/i)||clips[0];
-   const sprint=pick(/sprint/i),walkClip=pick(/walk|walking|move/i)||idle,runClip=pick(/run|running|jog/i)||sprint||walkClip;
-   // The male model uses its Sprint clip for movement; female keeps her original walk/run clips.
-   const isMale=label==='Male',walk=isMale?(sprint||runClip):walkClip,run=isMale?(sprint||runClip):runClip;
-   holder.userData.actions={idle:mixer.clipAction(idle),walk:mixer.clipAction(walk),run:mixer.clipAction(run)};
-   holder.userData.actions.idle.play();holder.userData.currentAction='idle';holder.userData.clipNames=clips.map(a=>a.name);
-  }else{holder.userData.clipNames=[];console.warn(label+' GLB has no animation clips');}
-  console.info(label+' avatar loaded',holder.userData.clipNames);
- },undefined,error=>{console.error('Could not load '+label+' GLB',error);status.textContent=label+' model failed to load · check its Supabase file URL';});
+  // Animated skinned meshes can be wrongly hidden by frustum culling.
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}if(o.isSkinnedMesh)o.frustumCulled=false;});
+  holder.remove(placeholder);holder.add(model);modelStatus[role]='';showModelStatus();
+  const clips=gltf.animations||[];
+  if(!clips.length){holder.userData.info='NO animation clips';return;}
+  const mixer=new THREE.AnimationMixer(model);avatarMixers.push(mixer);
+  const pick=p=>clips.find(a=>p.test(a.name));
+  const idleClip=pick(/idle|stand|breath|wait/i),idle=idleClip||clips[0];
+  const sprint=pick(/sprint/i),walkClip=pick(/walk|walking|move/i)||idle,runClip=pick(/run|running|jog/i)||sprint||walkClip;
+  // The male model uses its Sprint clip for movement; female keeps her original walk/run clips.
+  const walk=isMale?(sprint||runClip):walkClip,run=isMale?(sprint||runClip):runClip;
+  const drift=Math.max(0,...[...new Set([walk,run])].filter(c=>c!==idleClip).map(c=>removeRootMotion(c)));
+  holder.userData.actions={idle:mixer.clipAction(idle),walk:mixer.clipAction(walk),run:mixer.clipAction(run)};
+  holder.userData.hasIdle=!!idleClip;holder.userData.actions.idle.play();holder.userData.currentAction='idle';
+  holder.userData.info=`clips: ${clips.map(c=>`${c.name} ${c.duration.toFixed(2)}s`).join(', ')}\n idle=${idleClip?.name||'NONE'} walk=${walk.name} run=${run.name} rootMotion=${drift.toFixed(2)}`;
+ },progress=>{
+  const done=progress.total?Math.min(100,Math.round(progress.loaded/progress.total*100))+'%':Math.round(progress.loaded/1048576)+' MB';
+  modelStatus[role]=`${label} model loading ${done}`;showModelStatus();
+ },error=>{console.error('Could not load '+label+' GLB',error);modelStatus[role]=`${label} model failed to load: ${error?.message||error}`;showModelStatus();});
  return holder;
 }
-function setAvatarMotion(avatar,moving,running=false){
- if(!avatar||!avatar.userData.actions)return;const actions=avatar.userData.actions;
+// Each model is downloaded once and reused, even if players leave and rejoin.
+function getAvatar(role){const a=avatars[role]||(avatars[role]=createAvatar(role));scene.add(a);return a;}
+function setAvatarMotion(avatar,moving,running=false,amount=1){
+ if(!avatar)return;const data=avatar.userData,actions=data.actions;
  const name=moving?(running?'run':'walk'):'idle',next=actions[name]||actions.walk||actions.idle;if(!next)return;
- if(avatar.userData.currentAction!==name){const previous=actions[avatar.userData.currentAction];next.reset().fadeIn(.18).play();if(previous&&previous!==next)previous.fadeOut(.18);avatar.userData.currentAction=name;}
+ if(data.currentAction!==name){
+  const previous=actions[data.currentAction];
+  // walk and run can be the same clip (male Sprint): do not restart it, that causes a jerk.
+  if(previous!==next){next.reset().fadeIn(.18).play();if(previous)previous.fadeOut(.18);}
+  data.currentAction=name;
+ }
+ next.paused=!moving&&!data.hasIdle;
+ // Half-pushed joystick = slower walk, so the legs move slower too.
+ next.timeScale=moving?ANIM_SPEED[data.role]*amount:1;
 }
-const myId=crypto.randomUUID();
-let me=null,other=null,target=null,connected=false,blocked=false,remoteId=null,myRole=null,remoteRole=null;
+// Multiplayer. One browser tab = one player; refreshing keeps the same seat and character.
+const store={get(k){try{return sessionStorage.getItem(k)}catch(_){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(_){}}};
+const myId=store.get('olw-id')||crypto.randomUUID(),joinedAt=Number(store.get('olw-joined'))||Date.now();
+store.set('olw-id',myId);store.set('olw-joined',joinedAt);
+let me=null,other=null,target=null,connected=false,blocked=false,remoteId=null,myRole=store.get('olw-role'),players=0,lastHeard=0,lastSent='',sinceSent=0;
 const channel=supabase.channel('our-little-world-global',{config:{presence:{key:myId},broadcast:{self:false}}});
-function ensureRemote(payload={},role=remoteRole){
- if(!role)return;
- const x=Number.isFinite(Number(payload.x))?Number(payload.x):1,z=Number.isFinite(Number(payload.z))?Number(payload.z):13;
- if(!other||other.userData.role!==role){const oldX=other?other.position.x:x,oldZ=other?other.position.z:z;if(other)scene.remove(other);other=createAvatar(role==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,oldX,oldZ,role==='male'?'Male':'Female');other.userData.role=role;}
- if(Number.isFinite(Number(payload.x))&&Number.isFinite(Number(payload.z)))target={...payload,x,z};
-}
+const opposite=role=>role==='male'?'female':'male';
 function syncRemoteFromPresence(){
- const state=channel.presenceState();
- const entries=Object.entries(state).map(([key,metas])=>{const meta=Array.isArray(metas)?(metas[0]||{}):{};return {key,meta,joinedAt:Number(meta.joinedAt)||0};});
- if(!entries.some(entry=>entry.key===myId))return;
- if(entries.length>2){blocked=true;status.textContent='Garden is full · only two players';return;}
- blocked=false;entries.sort((a,b)=>(a.joinedAt-b.joinedAt)||a.key.localeCompare(b.key));
- const localIndex=entries.findIndex(entry=>entry.key===myId),localRole=localIndex===0?'male':'female';
- const remote=entries.find(entry=>entry.key!==myId);myRole=localRole;remoteRole=remote?(localIndex===0?'female':'male'):null;
- const ownMeta=entries[localIndex].meta;
- if(!me){me=createAvatar(myRole==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,myRole==='male'?-1:1,13,myRole==='male'?'Male':'Female');me.userData.role=myRole;}else if(me.userData.role!==myRole){const oldX=me.position.x,oldZ=me.position.z;scene.remove(me);me=createAvatar(myRole==='male'?MALE_MODEL_URL:FEMALE_MODEL_URL,oldX,oldZ,myRole==='male'?'Male':'Female');me.userData.role=myRole;}
- if(!remote){if(other){scene.remove(other);other=null;}target=null;remoteId=null;status.textContent='Garden ready · waiting for the second player';return;}
- remoteId=remote.key;const remoteStartX=remoteRole==='male'?-1:1;ensureRemote({x:remoteStartX,z:13},remoteRole);status.textContent='You are together in the Garden!';
+ const entries=Object.entries(channel.presenceState()).map(([key,metas])=>({key,meta:metas[metas.length-1]||{}}));
+ if(!entries.some(e=>e.key===myId))return;
+ entries.sort((a,b)=>((Number(a.meta.joinedAt)||0)-(Number(b.meta.joinedAt)||0))||a.key.localeCompare(b.key));
+ players=entries.length;
+ const seat=entries.findIndex(e=>e.key===myId);
+ // Only the extra visitor waits; the first two keep playing.
+ if(seat>1){blocked=true;status.textContent='Garden is full · close other tabs of this game';return;}
+ blocked=false;
+ const partner=entries[1-seat],taken=partner?.meta.role;
+ // Keep my character. Take the free one if I have none, or if the earlier player already has mine.
+ let role=myRole;
+ if(!role)role=taken?opposite(taken):(seat===0?'male':'female');
+ else if(taken===role&&seat===1)role=opposite(role);
+ myRole=role;store.set('olw-role',role);
+ const previous=me;me=getAvatar(role);
+ if(previous&&previous!==me){me.position.copy(previous.position);me.rotation.y=previous.rotation.y;}
+ if(partner){
+  if(partner.key!==remoteId){remoteId=partner.key;target=null;lastSent='';}
+  other=getAvatar(opposite(role));
+ }else{remoteId=null;other=null;target=null;}
+ for(const a of Object.values(avatars))if(a!==me&&a!==other)scene.remove(a);
+ if(entries[seat].meta.role!==role)channel.track({joinedAt,role});
+ status.textContent=partner?'You are together in the Garden!':'Garden ready · waiting for the second player';
 }
-channel.on('broadcast',{event:'move'},({payload})=>{if(!payload||payload.id===myId)return;ensureRemote(payload,remoteRole);});
+channel.on('broadcast',{event:'move'},({payload})=>{
+ if(blocked||!other||!payload||payload.id!==remoteId)return;
+ const x=Number(payload.x),z=Number(payload.z);if(!Number.isFinite(x)||!Number.isFinite(z))return;
+ if(!target||Math.hypot(x-other.position.x,z-other.position.z)>5){other.position.x=x;other.position.z=z;}
+ target={...payload,x,z};lastHeard=performance.now();
+});
 channel.on('presence',{event:'sync'},syncRemoteFromPresence);
 channel.subscribe(async state=>{
  if(state==='SUBSCRIBED'){
-  const peers=Object.keys(channel.presenceState()).filter(key=>key!==myId);
-  if(peers.length>=2){blocked=true;status.textContent='Garden is full · only two players';return;}
-  const result=await channel.track({joinedAt:Date.now(),online_at:new Date().toISOString(),x:-1,z:13,rotation:0,moving:false});
-  if(result==='ok'||result?.status==='ok'){connected=true;syncRemoteFromPresence();}
-  else status.textContent='Could not join · refresh the page';
- }
- if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')status.textContent='Connection error · refresh';
+  connected=true;const result=await channel.track({joinedAt,role:myRole});
+  if(result!=='ok'&&result?.status!=='ok')status.textContent='Could not join · refresh the page';
+ }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'||state==='CLOSED'){connected=false;status.textContent='Connection problem · refresh if this stays';}
 });
 // Reliable touch joystick and keyboard input.
 let jx=0,jy=0,touch=false,touchPointerId=null;
@@ -131,6 +182,9 @@ const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function updateJoystick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),distance=Math.hypot(dx,dy),limit=42,scale=distance>limit?limit/distance:1,x=dx*scale,y=dy*scale;stick.style.transform=`translate(${x}px,${y}px)`;jx=x/limit;jy=y/limit;}
 function stopJoystick(){touch=false;touchPointerId=null;jx=0;jy=0;stick.style.transform='translate(0,0)';}
+// A notification or app switch must not leave the character walking by itself.
+addEventListener('blur',()=>{stopJoystick();for(const k in keys)keys[k]=false;});
+renderer.domElement.addEventListener('webglcontextlost',()=>{status.textContent='Graphics memory ran out · close other apps and refresh';});
 joy.addEventListener('pointerdown',e=>{e.preventDefault();touch=true;touchPointerId=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
 document.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touchPointerId){e.preventDefault();updateJoystick(e);}},{passive:false});
 document.addEventListener('pointerup',e=>{if(touch&&e.pointerId===touchPointerId)stopJoystick();});
@@ -144,24 +198,69 @@ renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.cla
 const clock=new THREE.Clock();let timer=0;
 // Conservative collision checks; movement remains free if a single axis is blocked.
 const solids=[{x:-13,z:-10,rx:3.2,rz:2.8},{x:8,z:-5,rx:1.45,rz:.75},{x:13,z:-13,r:3.45},...[[-16,-17,1.25],[-22,-5,1.15],[-18,9,1.3],[-13,21,1.15],[-5,-24,1.2],[8,-24,1.25],[17,-18,1.35],[23,-5,1.25],[19,12,1.3],[11,22,1.15],[-24,18,1.15],[25,21,1.25],[-11,-2,.95],[14,-2,1.0],[-19,-16,1.0],[21,5,1.0]].map(([x,z,r])=>({x,z,r}))];
+// Feet stand on the bridge planks (short ramp at both ends), otherwise on the ground.
+function groundY(x,z){const g=h(x,z),ax=Math.abs(x);if(Math.abs(z+13)>=1||ax>=8.2)return g;return ax<=7.5?.2:g+(.2-g)*(8.2-ax)/.7;}
 function collides(px,pz){
  // Keep the pond shoreline clear while leaving the bridge crossing open.
- if(Math.hypot(px/7,(pz+13)/4.5)<.96&&!(Math.abs(px)<5.7&&Math.abs(pz+13)<1.0))return true;
+ if(Math.hypot(px/7,(pz+13)/4.5)<.96&&!(Math.abs(px)<7.5&&Math.abs(pz+13)<.95))return true;
  for(const o of solids){const dx=px-o.x,dz=pz-o.z;if(o.r!==undefined){if(dx*dx+dz*dz<(o.r+.22)**2)return true;}else if(Math.abs(dx)<o.rx+.2&&Math.abs(dz)<o.rz+.2)return true;}
  return false;
 }
+// ---- ?debug panel ----
+const debugBox=document.querySelector('#debug');let debugAt=0,debugFrames=0;
+if(DEBUG){
+ debugBox.style.display='block';
+ const bar=document.createElement('div');bar.style.cssText='position:fixed;right:8px;bottom:44px;display:flex;flex-direction:column;gap:6px;z-index:4';
+ for(const [role,name] of [['male','Boy'],['female','Girl']])for(const [change,sign] of [[.05,'+'],[-.05,'−']]){
+  const b=document.createElement('button');b.textContent=`${name} legs ${sign==='+'?'faster':'slower'}`;b.style.cssText='padding:9px 12px;border:0;border-radius:10px;font-size:13px';
+  b.onclick=()=>{ANIM_SPEED[role]=Math.round(Math.min(2.5,Math.max(.3,ANIM_SPEED[role]+change))*100)/100;};bar.appendChild(b);
+ }
+ document.body.appendChild(bar);
+}
+function showDebug(){
+ debugFrames++;const now=performance.now();if(now-debugAt<500)return;
+ debugBox.textContent=[`FPS ${Math.round(debugFrames*1000/(now-debugAt))} · draw calls ${renderer.info.render.calls}`,
+  `me=${myRole||'-'} partner=${other?other.userData.role:'-'} in room=${players}`,
+  `leg speed: male ${ANIM_SPEED.male} · female ${ANIM_SPEED.female}`,
+  ...Object.values(avatars).map(a=>`${a.userData.role.toUpperCase()} ${a.userData.info||'(model not loaded yet)'}`)].join('\n');
+ debugAt=now;debugFrames=0;
+}
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+ if(DEBUG)showDebug();
  if(!me){for(const mixer of avatarMixers)mixer.update(dt);water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);return;}
  let x=0,z=0;if(!blocked){x=jx;z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;}
  let len=Math.hypot(x,z);if(len>1){x/=len;z/=len;len=1;}
- const running=!!keys.shift||Math.hypot(jx,jy)>.88,speed=running?5.55:3.8;
- if(!blocked&&len>.015){const nx=THREE.MathUtils.clamp(me.position.x+x*speed*dt,-32,32),nz=THREE.MathUtils.clamp(me.position.z+z*speed*dt,-32,32);if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;}
- me.position.y=h(me.position.x,me.position.z);if(len>.05)me.rotation.y=Math.atan2(x,z);setAvatarMotion(me,len>.05,running);
- if(other&&target){const follow=1-Math.exp(-12*dt);other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,follow);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,follow);other.position.y=h(other.position.x,other.position.z);other.rotation.y=Number(target.rotation)||0;setAvatarMotion(other,!!target.moving,!!target.running);}
+ const moving=len>.12,running=moving&&(!!keys.shift||Math.hypot(jx,jy)>.88),amount=Math.max(.4,len),speed=(running?RUN_SPEED:WALK_SPEED)*amount;
+ if(moving){
+  // Screen direction -> garden direction: "stick up" is always away from the camera.
+  const c=Math.cos(camYaw),s=Math.sin(camYaw),dx=(x*c+z*s)/len,dz=(z*c-x*s)/len;
+  const nx=THREE.MathUtils.clamp(me.position.x+dx*speed*dt,-32,32),nz=THREE.MathUtils.clamp(me.position.z+dz*speed*dt,-32,32);
+  if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;
+  me.rotation.y=Math.atan2(dx,dz);
+ }
+ const ease=1-Math.exp(-18*dt);
+ me.position.y+=(groundY(me.position.x,me.position.z)-me.position.y)*ease;
+ setAvatarMotion(me,moving,running,amount);
+ if(other){
+  if(target){
+   const follow=1-Math.exp(-12*dt);other.position.x=THREE.MathUtils.lerp(other.position.x,target.x,follow);other.position.z=THREE.MathUtils.lerp(other.position.z,target.z,follow);
+   const turn=(Number(target.rotation)||0)-other.rotation.y;other.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*follow;
+  }
+  other.position.y+=(groundY(other.position.x,other.position.z)-other.position.y)*ease;
+  // If the partner's phone goes quiet (screen off), stop the walking animation.
+  const live=!!target&&performance.now()-lastHeard<2500;
+  setAvatarMotion(other,live&&!!target.moving,live&&!!target.running,Number(target?.amount)||1);
+ }
  const lookAt=new THREE.Vector3(me.position.x,me.position.y+1.05,me.position.z),horizontal=camDistance*Math.cos(camPitch),desired=new THREE.Vector3(lookAt.x+Math.sin(camYaw)*horizontal,lookAt.y+camDistance*Math.sin(camPitch),lookAt.z+Math.cos(camYaw)*horizontal);
  camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(lookAt);
- timer+=dt;if(connected&&!blocked&&timer>.09){timer=0;channel.send({type:'broadcast',event:'move',payload:{id:myId,x:me.position.x,z:me.position.z,rotation:me.rotation.y,moving:len>.05,running}});}
+ timer+=dt;sinceSent+=dt;
+ if(connected&&!blocked&&other&&timer>.09){
+  timer=0;
+  const msg={id:myId,x:+me.position.x.toFixed(2),z:+me.position.z.toFixed(2),rotation:+me.rotation.y.toFixed(2),moving,running,amount:+amount.toFixed(2)},key=JSON.stringify(msg);
+  // Send only changes (saves the free message quota), plus a heartbeat every 1.5 s.
+  if(key!==lastSent||sinceSent>1.5){channel.send({type:'broadcast',event:'move',payload:msg});lastSent=key;sinceSent=0;}
+ }
  for(const mixer of avatarMixers)mixer.update(dt);
  water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);
 }
