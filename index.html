@@ -112,10 +112,10 @@ function setAvatarMotion(avatar,moving,running=false,amount=1){
  next.timeScale=moving?ANIM_SPEED[data.role]*amount:1;
 }
 // Single-player mode: both character models stay in the garden; control the male character.
+let me=null,other=null;
 me=getAvatar('male');
 other=getAvatar('female');
 status.textContent='Single-player mode · multiplayer is off';
-let me=null,other=null;
 let jx=0,jy=0,touch=false,touchPointerId=null;
 const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
