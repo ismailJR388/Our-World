@@ -6,13 +6,11 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 // ---------- সেটিং: এই সংখ্যাগুলো বদলে টিউন করা যায় ----------
-const WALK_SPEED=3.8,RUN_SPEED=5.55;           // হাঁটা ও দৌড়ের গতি
-const ANIM_SPEED={male:1,female:1.1};          // পা নড়ার গতি: সংখ্যা বড় = প্রতি পদক্ষেপে কম দূরত্ব
-const DEBUG=/[?&]debug/.test(location.search); // লিংকের শেষে ?debug দিলে তথ্য আর টিউন বাটন আসে
+const WALK_SPEED=3.8,RUN_SPEED=5.55;
+const ANIM_SPEED={male:1,female:1.1};
+const DEBUG=/[?&]debug/.test(location.search);
 const SUPABASE_URL='https://gsspytxxbinhhexsaoio.supabase.co';
 const SUPABASE_KEY='sb_publishable_uxjE6gD5-_70X46kwPo9PA_y6p0M78w';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY),status=document.querySelector('#status');
@@ -22,36 +20,25 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526044,1.9));const sun=new THREE.DirectionalLight(0xffe6c4,2.6);sun.position.set(-22,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
 const M=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const mats={soil:M(0x718c53),path:M(0xc5ad88),bark:M(0x65452e),wood:M(0x916341),roof:M(0x754b3b),cream:M(0xe8d9bd),stone:M(0x8b9185),leaves:[M(0x315e39),M(0x3d7041),M(0x4b7844),M(0x587f46)],petals:[M(0xe8a8b9),M(0xf1d18b),M(0xf6eee0),M(0xaaa0d5)]};
-// The ground is flat under the pond, so grass cannot poke through the water.
 const POND_Y=-.2;
 function h(x,z){const y=(Math.sin(x*.22)*.18+Math.cos(z*.2)*.16+Math.sin((x+z)*.13)*.1)*(Math.max(0,1-Math.max(Math.abs(x),Math.abs(z))/34)),t=Math.min(1,Math.max(0,(Math.hypot(x/7,(z+13)/4.5)-1.05)/.45));return POND_Y+(y-POND_Y)*t*t*(3-2*t);}
 function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
-// Soft rolling lawn with subtle vertex-colour variation.
 {const n=90,s=68,p=[],col=[],idx=[],a=new THREE.Color(0x68864d),b=new THREE.Color(0x829b5d);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){let x=(i/n-.5)*s,z=(j/n-.5)*s;p.push(x,h(x,z),z);let c=a.clone().lerp(b,(Math.sin(x*1.6+z*.7)*Math.cos(z*1.2)+1)*.12);col.push(c.r,c.g,c.b);if(i<n&&j<n){let k=j*(n+1)+i;idx.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();let lawn=mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0);lawn.castShadow=false;}
-// Curved gravel paths.
 const pathPoints=[];
 function ribbon(points,w){const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,h(x,z)+.045,z))),v=[],id=[],steps=130;for(let i=0;i<=steps;i++){let t=i/steps,p=curve.getPoint(t),d=curve.getTangent(t);pathPoints.push([p.x,p.z,w/2]);let q=new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(w/2);for(const side of [1,-1]){const x=p.x+q.x*side,z=p.z+q.z*side;v.push(x,h(x,z)+.05,z);}if(i<steps){let k=i*2;id.push(k,k+2,k+1,k+1,k+2,k+3)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(id);g.computeVertexNormals();let o=mesh(g,mats.path,0,0,0);o.castShadow=false;}
 ribbon([[0,20],[0,13],[.4,7],[0,1],[0,-6],[0,-8.4]],2.5);ribbon([[0,3],[-4,0],[-8,-4],[-12,-9]],1.9);ribbon([[0,-3],[4,-2],[8,0],[12,5]],1.8);
-// Pond with pebble shoreline.
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x4c9da8,roughness:.2,transparent:true,opacity:.9,clearcoat:1});let water=mesh(new THREE.CircleGeometry(1,64),waterMat,0,h(0,-13)+.06,-13);water.rotation.x=-Math.PI/2;water.scale.set(7,4.5,1);let rim=mesh(new THREE.TorusGeometry(1,.08,8,80),M(0xa09b7d),0,h(0,-13)+.06,-13);rim.rotation.x=Math.PI/2;rim.scale.set(7.15,4.65,1);
 for(let i=0;i<48;i++){let a=i/48*Math.PI*2,x=Math.cos(a)*(7.2+Math.sin(i*8)*.18),z=-13+Math.sin(a)*(4.65+Math.cos(i*4)*.16),r=.13+(i%4)*.035;let rock=mesh(new THREE.DodecahedronGeometry(r,0),mats.stone,x,h(x,z)+r*.3,z);rock.rotation.set(i*.3,i*.7,i*.2)}
-// Wooden footbridge across the water.
 {let bridge=new THREE.Group();for(let i=0;i<18;i++)mesh(new THREE.BoxGeometry(.85,.14,2.35),i%2?mats.wood:mats.bark,-7.14+i*.84,.13,-13,bridge);for(let side of [-1,1]){for(let i=0;i<11;i++)mesh(new THREE.BoxGeometry(.16,.9,.16),mats.bark,-7.25+i*1.45,.58,-13+side*1.2,bridge);mesh(new THREE.BoxGeometry(14.8,.14,.16),mats.wood,0,1.03,-13+side*1.2,bridge)}scene.add(bridge)}
-// Trees: trunks, branches and clustered leafy crowns.
 function tree(x,z,s=1,k=0){let g=new THREE.Group();g.position.set(x,h(x,z),z);g.scale.setScalar(s);mesh(new THREE.CylinderGeometry(.18,.31,2.6,9),mats.bark,0,1.3,0,g);for(let i=0;i<3;i++){let br=mesh(new THREE.CylinderGeometry(.06,.12,1.25,7),mats.bark,(i-1)*.3,2.25,0,g);br.rotation.z=(i-1)*-.42-.25}for(let i=0;i<4;i++){let crown=mesh(new THREE.IcosahedronGeometry(1.35-(i%2)*.08,2),mats.leaves[(k+i)%4],(i===1?-.7:i===2?.7:0),3.15+(i===3?.75:0),i===2?-.15:0,g);crown.scale.set(1,.95,1)}scene.add(g);return g}
 const TREE_SPOTS=[[-16,-17,1.2],[-22,-5,1.1],[-18,9,1.25],[-13,21,1.1],[-5,-24,1.15],[8,-24,1.2],[17,-18,1.3],[23,-5,1.2],[19,12,1.25],[11,22,1.1],[-24,18,1.1],[25,21,1.2],[-11,-2,.85],[14,-2,.9],[-19,-16,.9],[21,5,.9]];
 const codeTrees=TREE_SPOTS.map((p,i)=>tree(...p,i));
-// Wildflower clusters.
 const codeFlowers=[];
 function flower(x,z,i){let g=new THREE.Group();g.position.set(x,h(x,z),z);mesh(new THREE.CylinderGeometry(.018,.025,.42,5),M(0x3b713d),0,.21,0,g);mesh(new THREE.SphereGeometry(.07,8,8),M(0xe7c15c),0,.45,0,g);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,o=mesh(new THREE.SphereGeometry(.105,8,7),mats.petals[i%4],Math.cos(a)*.12,.46,Math.sin(a)*.12,g);o.scale.y=.65}g.traverse(o=>o.castShadow=false);scene.add(g);codeFlowers.push(g)}
 for(let i=0;i<125;i++){let a=i*2.399,x=Math.cos(a)*(5.5+(i%7)*.75),z=3+Math.sin(i*12.9)*16;if(Math.hypot(x,(z+13)*1.4)>8.3&&Math.abs(x)>2.3)flower(x,z,i)}
-// Shrub clusters around the garden.
 function shrub(x,z){let g=new THREE.Group();g.position.set(x,h(x,z),z);for(let i=0;i<5;i++){let o=mesh(new THREE.IcosahedronGeometry(.48,1),mats.leaves[i%4],(i-2)*.32,.4+(i%2)*.1,Math.sin(i*2)*.2,g);o.scale.y=.8}scene.add(g)}[[-9,5],[-11,3],[-13,1],[9,5],[11,7],[13,9],[-16,-5],[16,-6],[-7,18],[7,18]].forEach(p=>shrub(...p));
-// Cottage with pitched roof, timber door and blue windows.
 {let g=new THREE.Group();g.position.set(-13,h(-13,-10),-10);mesh(new THREE.BoxGeometry(6,3.5,5),mats.cream,0,1.8,0,g);mesh(new THREE.BoxGeometry(6.6,.2,5.6),mats.bark,0,.15,0,g);let r1=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,-1.5,4.02,0,g);r1.rotation.z=.62;let r2=mesh(new THREE.BoxGeometry(3.8,.24,6),mats.roof,1.5,4.02,0,g);r2.rotation.z=-.62;mesh(new THREE.BoxGeometry(.95,2.1,.15),mats.bark,0,1.08,2.57,g);mesh(new THREE.BoxGeometry(.68,1.7,.08),mats.wood,0,1.08,2.67,g);for(let x of [-2,2]){mesh(new THREE.BoxGeometry(1.05,1.05,.14),mats.wood,x,2.05,2.58,g);mesh(new THREE.BoxGeometry(.82,.82,.08),M(0x83b9bd,.3),x,2.05,2.66,g);mesh(new THREE.BoxGeometry(.08,1,.1),mats.cream,x,2.05,2.72,g);mesh(new THREE.BoxGeometry(1,.08,.1),mats.cream,x,2.05,2.72,g)}mesh(new THREE.BoxGeometry(.6,1.5,.6),mats.roof,2,4.75,-1.5,g);scene.add(g)}
-// Bench by the pond.
 {let g=new THREE.Group();mesh(new THREE.BoxGeometry(2.5,.18,.68),mats.wood,0,.85,0,g);mesh(new THREE.BoxGeometry(2.5,.85,.16),mats.wood,0,1.3,-.27,g);for(let x of [-.95,.95]){mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,0,g);mesh(new THREE.BoxGeometry(.16,.8,.16),mats.bark,x,.42,-.48,g)}g.position.set(8,h(8,-5),-5);g.rotation.y=-.45;scene.add(g)}
-// Old code-built pavilion: stays visible until the gazebo model has downloaded.
 let oldGazebo=null;
 {
  const g=new THREE.Group();g.position.set(13,h(13,-13),-13);oldGazebo=g;
@@ -69,301 +56,14 @@ let oldGazebo=null;
  for(let i=0;i<32;i++){const a=i/32*Math.PI*2,x=Math.cos(a)*3.25,z=Math.sin(a)*3.25,leaf=mesh(new THREE.SphereGeometry(.12,7,6),i%3?vine:M(0x8da85c),x,4.55+Math.sin(i*2)*.08,z,g);leaf.scale.set(1.4,.65,1);}
  const light=new THREE.PointLight(0xffe6b8,.65,10);light.position.set(0,3.7,0);g.add(light);scene.add(g);
 }
-// Instanced grass tufts.
 let tuftMesh=null;
 {let geo=new THREE.ConeGeometry(.05,.38,3);geo.translate(0,.19,0);let grass=new THREE.InstancedMesh(geo,M(0x829d5b),650),d=new THREE.Object3D(),n=0;while(n<650){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x/7,(z+13)/4.5)<1.15||(Math.abs(x)<1.7&&z<20&&z>-10)||(x<-9&&x>-17&&z<-7&&z>-14))continue;d.position.set(x,h(x,z),z);d.rotation.y=Math.random()*6.28;let s=.6+Math.random()*.8;d.scale.set(s,s,s);d.updateMatrix();grass.setMatrixAt(n++,d.matrix);}grass.count=n;scene.add(grass);tuftMesh=grass;}
-// Warm garden lamps.
 function lamp(x,z){let g=new THREE.Group();mesh(new THREE.CylinderGeometry(.2,.26,.6,8),mats.bark,0,.3,0,g);mesh(new THREE.BoxGeometry(.48,.1,.48),mats.wood,0,.65,0,g);mesh(new THREE.SphereGeometry(.15,10,10),new THREE.MeshBasicMaterial({color:0xffe5a5}),0,.85,0,g);let light=new THREE.PointLight(0xffd58a,.45,4);light.position.y=1;g.add(light);g.position.set(x,h(x,z),z);scene.add(g)}[[-3,7],[3,7],[-4,-5],[4,-5],[-10,-4],[10,-4]].forEach(p=>lamp(...p));
-// Animated GLB avatars. Each device controls its own male/female avatar.
 const MALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-male-rigged-animated.glb';
 const FEMALE_MODEL_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-female-rigged-animated.glb';
 const gltfLoader=new GLTFLoader(),avatarMixers=[],avatars={},modelStatus={};
 const loadBox=document.querySelector('#load');
 const showModelStatus=()=>{loadBox.textContent=Object.values(modelStatus).filter(Boolean).join('\n');};
-
-// ---------- Gazebo model ----------
-const GAZEBO_URL='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/asset-gazebo.glb';
-const GAZEBO_HEIGHT=6.35*1.5; // old pavilion was 6.35 tall; this is 1.5x
-const GAZEBO_TURN=0;          // radians; change if the entrance faces the wrong way (1.57 = quarter turn)
-{const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
- gltfLoader.setDRACOLoader?.(draco);gltfLoader.setMeshoptDecoder?.(MeshoptDecoder);}
-function placeGazebo(model){
- const turned=new THREE.Group();turned.rotation.y=GAZEBO_TURN;turned.add(model);turned.updateMatrixWorld(true);
- const box=new THREE.Box3().setFromObject(turned),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- const k=GAZEBO_HEIGHT/(size.y||1),half=Math.max(size.x,size.z)*k/2;
- turned.scale.setScalar(k);turned.position.set(-center.x*k,-box.min.y*k,-center.z*k);
- // A bigger gazebo is moved sideways so it stays clear of the pond and bridge.
- const cx=Math.min(32-half,Math.max(13,8.4+half)),cz=-13,radius=half*.9;
- const spot=new THREE.Group();spot.position.set(cx,h(cx,cz),cz);spot.add(turned);
- // Hide trees, shrubs, flowers and lamps that would stick through it.
- for(const o of scene.children){if(o===oldGazebo||o.userData?.role)continue;const p=o.position;if((p.x||p.z)&&Math.hypot(p.x-cx,p.z-cz)<half+.5)o.visible=false;}
- for(let i=solids.length-1;i>=0;i--){const o=solids[i];if(Math.hypot(o.x-cx,o.z-cz)<half+.5)solids.splice(i,1);}
- solids.push({x:cx,z:cz,r:radius});
- Object.assign(gazeboZone,{x:cx,z:cz,r:radius});paintOval(cx,cz,radius,radius);lodDirty=true;
- if(oldGazebo)scene.remove(oldGazebo);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- scene.add(spot);
- // Never leave my character trapped inside it.
- if(me){const dx=me.position.x-cx,dz=me.position.z-cz,d=Math.hypot(dx,dz),out=radius+.4;if(d<out){me.position.x=cx+(d?dx/d:0)*out;me.position.z=cz+(d?dz/d:1)*out;}}
-}
-gltfLoader.load(GAZEBO_URL,gltf=>{placeGazebo(gltf.scene);modelStatus.gazebo='';showModelStatus();},
- progress=>{modelStatus.gazebo='Gazebo loading '+(progress.total?Math.min(100,Math.round(progress.loaded/progress.total*100))+'%':Math.round(progress.loaded/1048576)+' MB');showModelStatus();},
- error=>{console.error('Could not load gazebo',error);modelStatus.gazebo='Gazebo failed to load: '+(error?.message||error);showModelStatus();});
-// ---------- ঘাস, ফুল আর গাছের মডেল (সংখ্যাগুলো বদলে টিউন করা যায়) ----------
-const ASSET_BASE='https://gsspytxxbinhhexsaoio.supabase.co/storage/v1/object/public/Characters/characters/';
-const FIELD_TILE=3.4;      // মাঠের এক টুকরো ঘাস কতটা চওড়া
-const FLOWER_HEIGHT=.45;   // নীল ফুলগাছের উচ্চতা
-const GRASS_HEIGHT=.42;    // আলাদা ঘাসের গোছার উচ্চতা
-const TREE_HEIGHT=5.25;    // গাছের উচ্চতা (জায়গাভেদে একটু ছোট-বড় হয়)
-const FLOWER_BUNCHES=[[-4.3,10.5],[4.6,9.2],[-5.8,4.2],[5,2.8],[-3.4,-6.6],[3.8,-6.8],[7.8,12.5],[-8.8,11],[15.5,2],[-15.5,4.5],[-6.8,-20],[5.5,-20]];
-const SAKURA_AT=[2,3,5,9,12,13]; // TREE_SPOTS-এর কোন কোন জায়গায় sakura বসবে
-// 3D detail limit (triangles) per kind. Everything farther away is drawn as a flat picture of the same model.
-const BUDGET={field:450000,flower:320000,grass:120000,sakura:200000,tree:300000};
-
-const UP=new THREE.Vector3(0,1,0),plantSets=[],gazeboZone={x:0,z:0,r:0};
-let lodDirty=false,lodX=1e9,lodZ=1e9,quality=1,speedFrames=0,speedTime=0,plantsLoading=true;
-function seeded(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-
-// ---- places that must stay free of plants: paths, water, bridge, house, gazebo ----
-function keepClear(x,z,m=0){
- if(Math.hypot(x/(7.3+m),(z+13)/(4.75+m))<1)return true;
- if(Math.abs(x)<8.2+m&&Math.abs(z+13)<1.3+m)return true;
- if(Math.abs(x+13)<3.3+m&&Math.abs(z+10)<2.9+m)return true;
- if(gazeboZone.r&&Math.hypot(x-gazeboZone.x,z-gazeboZone.z)<gazeboZone.r+m)return true;
- return pathPoints.some(p=>(x-p[0])**2+(z-p[1])**2<(p[2]+m)**2);
-}
-// The same shapes as a small black/white picture, so field grass can be cut exactly at path edges.
-const MASK_N=340,maskData=new Uint8Array(MASK_N*MASK_N*4),maskTexture=new THREE.DataTexture(maskData,MASK_N,MASK_N);
-maskTexture.magFilter=maskTexture.minFilter=THREE.LinearFilter;
-function paintMask(x0,z0,x1,z1,inside){
- const cell=v=>Math.max(0,Math.min(MASK_N-1,Math.floor((v+34)/68*MASK_N)));
- for(let j=cell(z0);j<=cell(z1);j++)for(let i=cell(x0);i<=cell(x1);i++)if(!inside||inside((i+.5)/MASK_N*68-34,(j+.5)/MASK_N*68-34))maskData[(j*MASK_N+i)*4]=255;
- maskTexture.needsUpdate=true;
-}
-function paintOval(cx,cz,rx,rz){paintMask(cx-rx,cz-rz,cx+rx,cz+rz,(x,z)=>((x-cx)/rx)**2+((z-cz)/rz)**2<1);}
-for(const [x,z,r] of pathPoints)paintOval(x,z,r-.12,r-.12);
-paintOval(0,-13,7.1,4.6);paintMask(-7.65,-14.25,7.65,-11.75);paintMask(-16.3,-12.9,-9.7,-7.1);
-// For field grass only: every point is lifted onto the hilly ground (same formula as h()) and cut at the mask.
-const GROUND_GLSL=`uniform sampler2D olwMask;
-varying vec2 vOlwXZ;
-float olwGround(vec2 p){
- float y=(sin(p.x*.22)*.18+cos(p.y*.2)*.16+sin((p.x+p.y)*.13)*.1)*max(0.0,1.0-max(abs(p.x),abs(p.y))/34.0);
- float t=clamp((length(vec2(p.x/7.0,(p.y+13.0)/4.5))-1.05)/.45,0.0,1.0);
- return float(${POND_Y})+(y-float(${POND_Y}))*t*t*(3.0-2.0*t);
-}
-`;
-function fieldMaterial(material){
- material.onBeforeCompile=shader=>{
-  shader.uniforms.olwMask={value:maskTexture};
-  shader.vertexShader=GROUND_GLSL+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-{
- mat4 olwM=modelMatrix;
- #ifdef USE_INSTANCING
- olwM=modelMatrix*instanceMatrix;
- #endif
- vOlwXZ=(olwM*vec4(transformed,1.0)).xz;
- transformed+=inverse(mat3(olwM))*vec3(0.0,olwGround(vOlwXZ),0.0);
-}`);
-  shader.fragmentShader='uniform sampler2D olwMask;\nvarying vec2 vOlwXZ;\n'+shader.fragmentShader.replace('void main() {',
-   'void main() {\nif(texture2D(olwMask,vOlwXZ/68.0+0.5).r>0.5)discard;');
- };
- material.customProgramCacheKey=()=>'olw-field';
- return material;
-}
-
-// ---- reading a downloaded model ----
-function readModel(gltf){
- const root=gltf.scene,parts=[];let tris=0;root.updateMatrixWorld(true);
- root.traverse(o=>{
-  if(!o.isMesh)return;
-  const locals=[];
-  if(o.isInstancedMesh)for(let i=0;i<o.count;i++){const m=new THREE.Matrix4();o.getMatrixAt(i,m);locals.push(m.premultiply(o.matrixWorld));}
-  else locals.push(o.matrixWorld.clone());
-  const g=o.geometry,m=o.material;
-  tris+=(g.index?g.index.count:g.attributes.position.count)/3*locals.length;
-  // Plants are never metal; see-through leaves are cut out instead of blended.
-  if(m.metalness!==undefined)m.metalness=0;
-  if(m.transparent){m.transparent=false;m.depthWrite=true;m.alphaTest=m.alphaTest||.4;}
-  m.side=THREE.DoubleSide;
-  parts.push({geometry:g,material:m,locals});
- });
- if(!parts.length)throw new Error('no mesh in file');
- const box=new THREE.Box3().setFromObject(root);
- return {parts,tris:Math.max(1,Math.round(tris)),box,size:box.getSize(new THREE.Vector3()),center:box.getCenter(new THREE.Vector3())};
-}
-// A field slice may have a soil block under it: find the big flat top where the grass starts.
-function groundLevel({parts,box,size}){
- const BINS=40,area=new Array(BINS).fill(0),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
- for(const {geometry,locals} of parts){
-  const pos=geometry.attributes.position,idx=geometry.index,n=idx?idx.count:pos.count;
-  for(const local of locals)for(let i=0;i+2<n;i+=3){
-   [a,b,c].forEach((v,k)=>v.fromBufferAttribute(pos,idx?idx.getX(i+k):i+k).applyMatrix4(local));
-   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-   if(!(ny>.8*Math.hypot(nx,ny,nz)))continue;
-   area[Math.max(0,Math.min(BINS-1,Math.floor(((a.y+b.y+c.y)/3-box.min.y)/(size.y||1)*BINS)))]+=ny/2;
-  }
- }
- const best=area.indexOf(Math.max(...area));
- return area[best]+(area[best-1]||0)+(area[best+1]||0)>size.x*size.z*.35?box.min.y+(best+.5)/BINS*size.y:box.min.y;
-}
-// Matrix that centres the model, puts `ground` at height 0 and resizes it.
-function normalise({center},ground,sx,sy,sz){return new THREE.Matrix4().makeScale(sx,sy,sz).multiply(new THREE.Matrix4().makeTranslation(-center.x,-ground,-center.z));}
-function fit(model,height,widest){
- const {size,box}=model,wide=Math.max(size.x,size.z)||1;
- let k=height/(size.y||1);if(wide*k>widest)k=widest/wide;
- return normalise(model,box.min.y,k,k,k);
-}
-
-// ---- flat stand-ins for far away copies: photograph the model once ----
-// The photo is taken under the same lights as the garden. CARD_TINT then cancels the second lighting
-// the card gets in the garden, so near 3D copies and far cards have the same colour (and cards still take shadows).
-const sunUp=sun.position.y/Math.hypot(sun.position.x,sun.position.y,sun.position.z),skyLight=new THREE.Color(0xe9f7ff),sunLight=new THREE.Color(0xffe6c4);
-const CARD_TINT=['r','g','b'].map(c=>Math.PI/(skyLight[c]*1.9+sunLight[c]*2.6*sunUp));
-const TILT=Math.PI/4; // field pieces are photographed from 45 degrees, like the player sees them
-function photograph(model,norm,view,pixels,repeat=0){
- const studio=new THREE.Scene();studio.add(new THREE.HemisphereLight(0xe9f7ff,0x526044,1.9));
- const lamp=new THREE.DirectionalLight(0xffe6c4,2.6);lamp.position.copy(sun.position);studio.add(lamp);
- // With its neighbours around it, a field piece repeats without visible edges.
- for(const dx of repeat?[-repeat,0,repeat]:[0])for(const dz of repeat?[-repeat,0,repeat]:[0]){
-  const shift=new THREE.Matrix4().makeTranslation(dx,0,dz);
-  for(const part of model.parts)for(const local of part.locals){const o=new THREE.Mesh(part.geometry,part.material);o.matrixAutoUpdate=false;o.matrix.multiplyMatrices(shift,norm).multiply(local);o.frustumCulled=false;studio.add(o);}
- }
- const box=model.box.clone().applyMatrix4(norm),half=Math.max(-box.min.x,box.max.x,-box.min.z,box.max.z),top=Math.max(.01,box.max.y);
- const edge=repeat/2,lean=Math.sin(TILT);
- const cam=view==='top'?new THREE.OrthographicCamera(-edge,edge,edge*lean,-edge*lean,.1,300):new THREE.OrthographicCamera(-half,half,top,0,.1,300);
- if(view==='top')cam.position.set(0,100*lean,100*Math.cos(TILT));else cam.position.set(0,0,100);
- cam.lookAt(0,0,0);
- const target=new THREE.WebGLRenderTarget(pixels,pixels,{type:THREE.HalfFloatType,samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
- const oldColor=renderer.getClearColor(new THREE.Color()),oldAlpha=renderer.getClearAlpha();
- renderer.setClearColor(0x4a6a38,0);renderer.setRenderTarget(target);renderer.clear();renderer.render(studio,cam);
- renderer.setRenderTarget(null);renderer.setClearColor(oldColor,oldAlpha);
- // Card: one quad lying on the ground (top view) or two crossed upright quads.
- const p=[],uv=[],idx=[];
- const quad=(corners,bothSides)=>{const k=p.length/3;corners.forEach(v=>p.push(...v));uv.push(0,0,1,0,1,1,0,1);idx.push(k,k+1,k+2,k,k+2,k+3);if(bothSides)idx.push(k,k+2,k+1,k,k+3,k+2);};
- if(view==='top')for(let j=0;j<=6;j++)for(let i=0;i<=6;i++){ // a 6x6 sheet, so it can follow the hills
-  p.push(edge*(i/3-1),0,edge*(j/3-1));uv.push(i/6,1-j/6);
-  if(i<6&&j<6){const k=j*7+i;idx.push(k,k+7,k+1,k+1,k+7,k+8);}
- }
- else for(const [dx,dz] of [[1,0],[0,1]])quad([[-half*dx,0,-half*dz],[half*dx,0,half*dz],[half*dx,top,half*dz],[-half*dx,top,-half*dz]],true);
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
- geometry.setAttribute('normal',new THREE.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));geometry.setIndex(idx);
- const material=new THREE.MeshStandardMaterial({map:target.texture,alphaTest:.35,roughness:1});material.color.setRGB(...CARD_TINT);
- return {geometry,material,half};
-}
-
-// ---- placing many copies: nearest ones in 3D, the rest as cards ----
-function groundSpot(x,z,yaw,scale,lift=0,tilt=true){
- const q=new THREE.Quaternion();
- if(tilt)q.setFromUnitVectors(UP,new THREE.Vector3(h(x-.3,z)-h(x+.3,z),.6,h(x,z-.3)-h(x,z+.3)).normalize());
- q.multiply(new THREE.Quaternion().setFromAxisAngle(UP,yaw));
- return {x,z,matrix:new THREE.Matrix4().compose(new THREE.Vector3(x,h(x,z)+lift,z),q,new THREE.Vector3(scale,scale,scale))};
-}
-function addPlants(name,model,norm,spots,{budget,least,card,field=false,hideNearGazebo=0}){
- const base=model.parts.map(part=>part.locals.map(local=>new THREE.Matrix4().multiplyMatrices(norm,local)));
- least=Math.min(least,Math.ceil(2*budget/model.tris)); // very heavy models get fewer forced 3D copies
- const room=Math.min(spots.length,Math.max(least,Math.floor(budget/model.tris)));
- const make=(geometry,material,count)=>{const o=new THREE.InstancedMesh(geometry,material,Math.max(1,count));o.count=0;o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true;scene.add(o);return o;};
- const near=model.parts.map((part,i)=>make(part.geometry,field?fieldMaterial(part.material.clone()):part.material,room*base[i].length));
- const far=make(card.geometry,field?fieldMaterial(card.material):card.material,spots.length);
- const s=model.size;
- plantSets.push({name,tris:model.tris,raw:`${+s.x.toPrecision(3)}×${+s.y.toPrecision(3)}×${+s.z.toPrecision(3)}`,spots,base,near,far,budget,least,room,hideNearGazebo,shown:0,total:spots.length});
- lodDirty=true;
-}
-const lodMatrix=new THREE.Matrix4();
-function arrangePlants(fx,fz){
- for(const set of plantSets){
-  const live=set.hideNearGazebo&&gazeboZone.r?set.spots.filter(s=>Math.hypot(s.x-gazeboZone.x,s.z-gazeboZone.z)>gazeboZone.r+set.hideNearGazebo):set.spots.slice();
-  live.sort((a,b)=>((a.x-fx)**2+(a.z-fz)**2)-((b.x-fx)**2+(b.z-fz)**2));
-  const n=Math.min(live.length,set.room,Math.max(quality>.5?set.least:0,Math.floor(set.budget*quality/set.tris)));
-  live.forEach((spot,i)=>{
-   if(i>=n){set.far.setMatrixAt(i-n,spot.matrix);return;}
-   set.near.forEach((mesh,p)=>set.base[p].forEach((local,l)=>mesh.setMatrixAt(i*set.base[p].length+l,lodMatrix.multiplyMatrices(spot.matrix,local))));
-  });
-  set.near.forEach((mesh,p)=>{mesh.count=n*set.base[p].length;mesh.instanceMatrix.needsUpdate=true;});
-  set.far.count=live.length-n;set.far.instanceMatrix.needsUpdate=true;set.shown=n;set.total=live.length;
- }
-}
-function updatePlants(){
- if(!plantSets.length)return;
- const at=me?me.position:{x:0,z:13},fx=at.x-Math.sin(camYaw)*3,fz=at.z-Math.cos(camYaw)*3; // a little ahead of me
- if(!lodDirty&&Math.hypot(fx-lodX,fz-lodZ)<.9)return;
- lodDirty=false;lodX=fx;lodZ=fz;arrangePlants(fx,fz);
-}
-// If the phone is slow, draw fewer plants in 3D.
-function watchSpeed(seconds){
- if(plantsLoading||seconds>.25){speedFrames=0;speedTime=0;return;}
- speedFrames++;speedTime+=seconds;if(speedTime<4)return;
- if(speedFrames/speedTime<27&&quality>.2){quality=Math.max(.2,quality*.7);lodDirty=true;}
- speedFrames=0;speedTime=0;
-}
-
-// ---- where each model goes ----
-function useField(model){
- const ground=groundLevel(model),{size,box}=model,count=Math.round(68/FIELD_TILE),step=68/count,rnd=seeded(3);
- const sx=step*1.06/(size.x||1),sz=step*1.06/(size.z||1);let sy=(sx+sz)/2;
- const tall=(box.max.y-ground)*sy;if(tall>.32)sy*=.32/tall;else if(tall>.01&&tall<.14)sy*=Math.min(2,.14/tall);
- const norm=normalise(model,ground,sx,sy,sz),card=photograph(model,norm,'top',256,step),spots=[];
- card.material.color.multiplyScalar(.9); // upright blades shade each other a bit more than a flat card
- for(let i=0;i<count;i++)for(let j=0;j<count;j++){
-  const x=-34+step*(i+.5),z=-34+step*(j+.5),r=step/2;
-  if([-1,-.5,0,.5,1].every(a=>[-1,-.5,0,.5,1].every(b=>keepClear(x+a*r,z+b*r))))continue;
-  const turn=new THREE.Quaternion().setFromAxisAngle(UP,Math.floor(rnd()*4)*Math.PI/2);
-  spots.push({x,z,matrix:new THREE.Matrix4().compose(new THREE.Vector3(x,.035,z),turn,new THREE.Vector3(1,1,1))}); // height comes from the shader
- }
- addPlants('field',model,norm,spots,{budget:BUDGET.field,least:9,card,field:true});
-}
-function useFlowers(model){
- const norm=fit(model,FLOWER_HEIGHT,.7),card=photograph(model,norm,'front',256),rnd=seeded(7),spots=[];
- for(const [cx,cz] of FLOWER_BUNCHES){
-  const count=50+Math.floor(rnd()*11),a1=rnd()*6.28,a2=rnd()*6.28,radius=1.4+rnd()*.35;
-  for(let i=0,placed=0;placed<count&&i<count*4;i++){
-   // dense middle, thinner and uneven round edge
-   const a=i*2.39996+rnd()*.5,t=((placed+.5)/count)**.62,r=radius*t*(1+.18*Math.sin(a*3+a1)+.1*Math.sin(a*5+a2))+(rnd()-.5)*.18;
-   const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(keepClear(x,z,.15))continue;
-   spots.push(groundSpot(x,z,rnd()*6.28,(1.18-.38*t)*(.85+rnd()*.3)));placed++;
-  }
- }
- addPlants('flower',model,norm,spots,{budget:BUDGET.flower,least:20,card,hideNearGazebo:.2});
- for(const f of codeFlowers)scene.remove(f);
-}
-function useGrass(model){
- const norm=fit(model,GRASS_HEIGHT,.9),card=photograph(model,norm,'front',256),rnd=seeded(11),spots=[];
- const add=(x,z)=>{if(Math.abs(x)<33&&Math.abs(z)<33&&!keepClear(x,z,.25))spots.push(groundSpot(x,z,rnd()*6.28,.75+rnd()*.55));};
- for(let i=0;i<pathPoints.length;i+=7){const [x,z,r]=pathPoints[i];for(let k=0;k<2;k++){const a=rnd()*6.28,d=r+.4+rnd()*.7;add(x+Math.cos(a)*d,z+Math.sin(a)*d);}}
- for(const [x,z] of TREE_SPOTS)for(let k=0;k<4;k++){const a=rnd()*6.28,d=.6+rnd()*1.3;add(x+Math.cos(a)*d,z+Math.sin(a)*d);}
- for(let i=0;i<170;i++)add((rnd()-.5)*62,(rnd()-.5)*62);
- addPlants('grass',model,norm,spots,{budget:BUDGET.grass,least:25,card,hideNearGazebo:.2});
- if(tuftMesh)scene.remove(tuftMesh);
-}
-const shadeGeometry=new THREE.CircleGeometry(1,24),shadeMaterial=new THREE.MeshBasicMaterial({color:0x1e2d18,transparent:true,opacity:.22,depthWrite:false});
-function useTreeKind(name,model,wanted){
- const norm=fit(model,TREE_HEIGHT,7),card=photograph(model,norm,'front',512),spots=[];
- TREE_SPOTS.forEach(([x,z,s],i)=>{
-  if(SAKURA_AT.includes(i)!==wanted)return;
-  spots.push(groundSpot(x,z,i*1.7,s,-.05,false));scene.remove(codeTrees[i]);
-  // soft round shade under each tree
-  if(gazeboZone.r&&Math.hypot(x-gazeboZone.x,z-gazeboZone.z)<gazeboZone.r+1.5)return;
-  const shade=new THREE.Mesh(shadeGeometry,shadeMaterial);shade.position.set(x,h(x,z)+.07,z);shade.rotation.x=-Math.PI/2;shade.scale.setScalar(card.half*s*.7);scene.add(shade);
- });
- addPlants(name,model,norm,spots,{budget:BUDGET[name],least:model.tris<900000?1:0,card,hideNearGazebo:1.5});
-}
-const PLANTS=[['field','grass-field-slice.glb','Grass field',useField],['flower','blue-flower.glb','Blue flowers',useFlowers],['grass','grass.glb','Grass',useGrass],
- ['sakura','sakura-tree.glb','Sakura tree',m=>useTreeKind('sakura',m,true)],['tree','tree.glb','Tree',m=>useTreeKind('tree',m,false)]];
-// One after another, smallest and most visible first. The old code-built plants stay until each is ready.
-function loadPlant(i){
- if(!PLANTS[i]){plantsLoading=false;return;}
- const [key,file,label,use]=PLANTS[i],say=text=>{modelStatus[key]=text;showModelStatus();};
- say(label+' loading…');
- gltfLoader.load(ASSET_BASE+file,gltf=>{
-  try{use(readModel(gltf));say('');}catch(error){console.error('Could not place '+label,error);say(`${label} could not be placed: ${error?.message||error}`);}
-  loadPlant(i+1);
- },progress=>say(label+' loading '+(progress.total?Math.min(100,Math.round(progress.loaded/progress.total*100))+'%':Math.round(progress.loaded/1048576)+' MB')),
- error=>{console.error('Could not load '+label,error);say(`${label} failed to load: ${error?.message||error}`);loadPlant(i+1);});
-}
-loadPlant(0);
-// If a clip itself moves the model forward ("root motion"), that adds to the game's own movement and
-// snaps back every loop. Remove the net drift; clips that already walk in place stay unchanged.
 function removeRootMotion(clip){
  let most=0;
  for(const track of clip.tracks){
@@ -377,14 +77,12 @@ function createAvatar(role){
  const isMale=role==='male',label=isMale?'Male':'Female',x=isMale?-1:1,z=13;
  const holder=new THREE.Group();holder.position.set(x,h(x,z),z);
  Object.assign(holder.userData,{role,actions:{},currentAction:null,hasIdle:false,info:''});
- // A coloured capsule stands in while the ~33 MB model downloads (or if it fails).
  const placeholder=mesh(new THREE.CapsuleGeometry(.32,1.1,4,10),M(isMale?0x4f7fd1:0xd1679a),0,.87,0,holder);
  modelStatus[role]=`${label} model loading…`;showModelStatus();
  gltfLoader.load(isMale?MALE_MODEL_URL:FEMALE_MODEL_URL,gltf=>{
   const model=gltf.scene;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(size.y>0){const scale=2.15/size.y;model.scale.setScalar(scale);model.position.x=-center.x*scale;model.position.z=-center.z*scale;model.position.y=-bounds.min.y*scale;}
-  // Animated skinned meshes can be wrongly hidden by frustum culling.
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}if(o.isSkinnedMesh)o.frustumCulled=false;});
   holder.remove(placeholder);holder.add(model);modelStatus[role]='';showModelStatus();
   const clips=gltf.animations||[];
@@ -393,7 +91,6 @@ function createAvatar(role){
   const pick=p=>clips.find(a=>p.test(a.name));
   const idleClip=pick(/idle|stand|breath|wait/i),idle=idleClip||clips[0];
   const sprint=pick(/sprint/i),walkClip=pick(/walk|walking|move/i)||idle,runClip=pick(/run|running|jog/i)||sprint||walkClip;
-  // The male model uses its Sprint clip for movement; female keeps her original walk/run clips.
   const walk=isMale?(sprint||runClip):walkClip,run=isMale?(sprint||runClip):runClip;
   const drift=Math.max(0,...[...new Set([walk,run])].filter(c=>c!==idleClip).map(c=>removeRootMotion(c)));
   holder.userData.actions={idle:mixer.clipAction(idle),walk:mixer.clipAction(walk),run:mixer.clipAction(run)};
@@ -405,22 +102,18 @@ function createAvatar(role){
  },error=>{console.error('Could not load '+label+' GLB',error);modelStatus[role]=`${label} model failed to load: ${error?.message||error}`;showModelStatus();});
  return holder;
 }
-// Each model is downloaded once and reused, even if players leave and rejoin.
 function getAvatar(role){const a=avatars[role]||(avatars[role]=createAvatar(role));scene.add(a);return a;}
 function setAvatarMotion(avatar,moving,running=false,amount=1){
  if(!avatar)return;const data=avatar.userData,actions=data.actions;
  const name=moving?(running?'run':'walk'):'idle',next=actions[name]||actions.walk||actions.idle;if(!next)return;
  if(data.currentAction!==name){
   const previous=actions[data.currentAction];
-  // walk and run can be the same clip (male Sprint): do not restart it, that causes a jerk.
   if(previous!==next){next.reset().fadeIn(.18).play();if(previous)previous.fadeOut(.18);}
   data.currentAction=name;
  }
  next.paused=!moving&&!data.hasIdle;
- // Half-pushed joystick = slower walk, so the legs move slower too.
  next.timeScale=moving?ANIM_SPEED[data.role]*amount:1;
 }
-// Multiplayer. One browser tab = one player; refreshing keeps the same seat and character.
 const store={get(k){try{return sessionStorage.getItem(k)}catch(_){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(_){}}};
 const myId=store.get('olw-id')||crypto.randomUUID(),joinedAt=Number(store.get('olw-joined'))||Date.now();
 store.set('olw-id',myId);store.set('olw-joined',joinedAt);
@@ -433,11 +126,9 @@ function syncRemoteFromPresence(){
  entries.sort((a,b)=>((Number(a.meta.joinedAt)||0)-(Number(b.meta.joinedAt)||0))||a.key.localeCompare(b.key));
  players=entries.length;
  const seat=entries.findIndex(e=>e.key===myId);
- // Only the extra visitor waits; the first two keep playing.
  if(seat>1){blocked=true;status.textContent='Garden is full · close other tabs of this game';return;}
  blocked=false;
  const partner=entries[1-seat],taken=partner?.meta.role;
- // Keep my character. Take the free one if I have none, or if the earlier player already has mine.
  let role=myRole;
  if(!role)role=taken?opposite(taken):(seat===0?'male':'female');
  else if(taken===role&&seat===1)role=opposite(role);
@@ -465,37 +156,30 @@ channel.subscribe(async state=>{
   if(result!=='ok'&&result?.status!=='ok')status.textContent='Could not join · refresh the page';
  }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'||state==='CLOSED'){connected=false;status.textContent='Connection problem · refresh if this stays';}
 });
-// Reliable touch joystick and keyboard input.
 let jx=0,jy=0,touch=false,touchPointerId=null;
 const joy=document.querySelector('#joy'),stick=document.querySelector('#stick'),keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function updateJoystick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),distance=Math.hypot(dx,dy),limit=42,scale=distance>limit?limit/distance:1,x=dx*scale,y=dy*scale;stick.style.transform=`translate(${x}px,${y}px)`;jx=x/limit;jy=y/limit;}
 function stopJoystick(){touch=false;touchPointerId=null;jx=0;jy=0;stick.style.transform='translate(0,0)';}
-// A notification or app switch must not leave the character walking by itself.
 addEventListener('blur',()=>{stopJoystick();for(const k in keys)keys[k]=false;});
 renderer.domElement.addEventListener('webglcontextlost',()=>{status.textContent='Graphics memory ran out · close other apps and refresh';});
 joy.addEventListener('pointerdown',e=>{e.preventDefault();touch=true;touchPointerId=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
 document.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touchPointerId){e.preventDefault();updateJoystick(e);}},{passive:false});
 document.addEventListener('pointerup',e=>{if(touch&&e.pointerId===touchPointerId)stopJoystick();});
 document.addEventListener('pointercancel',e=>{if(touch&&e.pointerId===touchPointerId)stopJoystick();});
-// Third-person orbit camera.
 let camYaw=0,camPitch=.28,camDistance=10.5,camPointer=null,lastPX=0,lastPY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){camPointer=e.pointerId;lastPX=e.clientX;lastPY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
 renderer.domElement.addEventListener('pointermove',e=>{if(camPointer!==e.pointerId)return;const dx=e.clientX-lastPX,dy=e.clientY-lastPY;lastPX=e.clientX;lastPY=e.clientY;camYaw-=dx*.006;camPitch=THREE.MathUtils.clamp(camPitch+dy*.004,-.08,.82)});
 renderer.domElement.addEventListener('pointerup',e=>{if(camPointer===e.pointerId)camPointer=null});renderer.domElement.addEventListener('pointercancel',()=>camPointer=null);
 renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.012,6,16)},{passive:true});
 const clock=new THREE.Clock();let timer=0;
-// Conservative collision checks; movement remains free if a single axis is blocked.
 const solids=[{x:-13,z:-10,rx:3.2,rz:2.8},{x:8,z:-5,rx:1.45,rz:.75},{x:13,z:-13,r:3.45},...[[-16,-17,1.25],[-22,-5,1.15],[-18,9,1.3],[-13,21,1.15],[-5,-24,1.2],[8,-24,1.25],[17,-18,1.35],[23,-5,1.25],[19,12,1.3],[11,22,1.15],[-24,18,1.15],[25,21,1.25],[-11,-2,.95],[14,-2,1.0],[-19,-16,1.0],[21,5,1.0]].map(([x,z,r])=>({x,z,r}))];
-// Feet stand on the bridge planks (short ramp at both ends), otherwise on the ground.
 function groundY(x,z){const g=h(x,z),ax=Math.abs(x);if(Math.abs(z+13)>=1||ax>=8.2)return g;return ax<=7.5?.2:g+(.2-g)*(8.2-ax)/.7;}
 function collides(px,pz){
- // Keep the pond shoreline clear while leaving the bridge crossing open.
  if(Math.hypot(px/7,(pz+13)/4.5)<.96&&!(Math.abs(px)<7.5&&Math.abs(pz+13)<.95))return true;
  for(const o of solids){const dx=px-o.x,dz=pz-o.z;if(o.r!==undefined){if(dx*dx+dz*dz<(o.r+.22)**2)return true;}else if(Math.abs(dx)<o.rx+.2&&Math.abs(dz)<o.rz+.2)return true;}
  return false;
 }
-// ---- ?debug panel ----
 const debugBox=document.querySelector('#debug');let debugAt=0,debugFrames=0;
 if(DEBUG){
  debugBox.style.display='block';
@@ -511,21 +195,17 @@ function showDebug(){
  debugBox.textContent=[`FPS ${Math.round(debugFrames*1000/(now-debugAt))} · draw calls ${renderer.info.render.calls}`,
   `me=${myRole||'-'} partner=${other?other.userData.role:'-'} in room=${players}`,
   `leg speed: male ${ANIM_SPEED.male} · female ${ANIM_SPEED.female}`,
-  `plant detail ${Math.round(quality*100)}% · triangles ${Math.round(renderer.info.render.triangles/1000)}k · gazebo r=${gazeboZone.r.toFixed(1)}`,
-  ...plantSets.map(s=>`${s.name}: ${s.tris} tris · 3D ${s.shown}/${s.total} · file size ${s.raw}`),
   ...Object.values(avatars).map(a=>`${a.userData.role.toUpperCase()} ${a.userData.info||'(model not loaded yet)'}`)].join('\n');
  debugAt=now;debugFrames=0;
 }
 function animate(){
  requestAnimationFrame(animate);const raw=clock.getDelta(),dt=Math.min(raw,.05);
- watchSpeed(raw);updatePlants();
  if(DEBUG)showDebug();
  if(!me){for(const mixer of avatarMixers)mixer.update(dt);water.material.opacity=.87+Math.sin(clock.elapsedTime*.8)*.025;renderer.render(scene,camera);return;}
  let x=0,z=0;if(!blocked){x=jx;z=jy;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;}
  let len=Math.hypot(x,z);if(len>1){x/=len;z/=len;len=1;}
  const moving=len>.12,running=moving&&(!!keys.shift||Math.hypot(jx,jy)>.88),amount=Math.max(.4,len),speed=(running?RUN_SPEED:WALK_SPEED)*amount;
  if(moving){
-  // Screen direction -> garden direction: "stick up" is always away from the camera.
   const c=Math.cos(camYaw),s=Math.sin(camYaw),dx=(x*c+z*s)/len,dz=(z*c-x*s)/len;
   const nx=THREE.MathUtils.clamp(me.position.x+dx*speed*dt,-32,32),nz=THREE.MathUtils.clamp(me.position.z+dz*speed*dt,-32,32);
   if(!collides(nx,me.position.z))me.position.x=nx;if(!collides(me.position.x,nz))me.position.z=nz;
@@ -540,7 +220,6 @@ function animate(){
    const turn=(Number(target.rotation)||0)-other.rotation.y;other.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*follow;
   }
   other.position.y+=(groundY(other.position.x,other.position.z)-other.position.y)*ease;
-  // If the partner's phone goes quiet (screen off), stop the walking animation.
   const live=!!target&&performance.now()-lastHeard<2500;
   setAvatarMotion(other,live&&!!target.moving,live&&!!target.running,Number(target?.amount)||1);
  }
@@ -550,7 +229,6 @@ function animate(){
  if(connected&&!blocked&&other&&timer>.09){
   timer=0;
   const msg={id:myId,x:+me.position.x.toFixed(2),z:+me.position.z.toFixed(2),rotation:+me.rotation.y.toFixed(2),moving,running,amount:+amount.toFixed(2)},key=JSON.stringify(msg);
-  // Send only changes (saves the free message quota), plus a heartbeat every 1.5 s.
   if(key!==lastSent||sinceSent>1.5){channel.send({type:'broadcast',event:'move',payload:msg});lastSent=key;sinceSent=0;}
  }
  for(const mixer of avatarMixers)mixer.update(dt);
